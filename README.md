@@ -1,6 +1,6 @@
 # Wascer API
 
-Documentação pública publicada em https://docs.wascer.com (Cloudflare Pages, projeto `docs-wascer`: cada merge no `main` publica sozinho).
+Documentação pública publicada em https://docs.wascer.com pela Cloudflare Pages (projeto `wascer-docs`, conta Sourei - Gerenciados): cada merge no `main` publica sozinho. Desde 29/11/2026 o domínio aponta para wascer-docs.pages.dev; o GitHub Pages segue ligado por uns dias como reserva (para voltar, o CNAME `docs` vai de novo para soureibr.github.io).
 
 - `index.html`: Swagger UI. Aceita `#base_url=<host>&api_key=<pk_…>` para abrir já preenchido.
 - `openapi.json`: especificação da Database API, exportada do `/swagger-json` do `soureiBR/proxy-loader-api`.
