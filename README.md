@@ -1,6 +1,6 @@
 # Wascer API
 
-Documentação pública publicada em https://docs.wascer.com (GitHub Pages).
+Documentação pública publicada em https://docs.wascer.com (Cloudflare Pages, projeto `docs-wascer`: cada merge no `main` publica sozinho).
 
 - `index.html`: Swagger UI. Aceita `#base_url=<host>&api_key=<pk_…>` para abrir já preenchido.
 - `openapi.json`: especificação da Database API, exportada do `/swagger-json` do `soureiBR/proxy-loader-api`.
