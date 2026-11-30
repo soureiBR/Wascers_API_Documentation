@@ -1,6 +1,8 @@
 # Wascer API
 
-Documentação pública publicada em https://docs.wascer.com (Cloudflare Pages, projeto `wascer-docs`: cada merge no `main` publica sozinho).
+Documentação pública em https://wascer.com/docs. O site wascer.com lê este projeto do Cloudflare Pages (`wascer-docs`) pelo wascer-docs.pages.dev, então cada merge no `main` publica sozinho lá também.
+
+- `functions/_middleware.js`: o endereço antigo, docs.wascer.com, leva com 301 para a mesma página em wascer.com/docs. Nos outros endereços ele só repete o CORS do `_headers`, que não vale para resposta que passa por Function.
 
 - `index.html`: Swagger UI. Aceita `#base_url=<host>&api_key=<pk_…>` para abrir já preenchido.
 - `openapi.json`: especificação da Database API, exportada do `/swagger-json` do `soureiBR/proxy-loader-api`.
