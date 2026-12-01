@@ -1,15 +1,25 @@
-# Wascer API
+# Wascer Docs
 
-> APIs da Wascer (hospedagem de GTM server-side) para clientes e agentes de IA.
+> Documentação da Wascer (hospedagem de Google Tag Manager server-side) para sistemas e agentes de IA. Com uma chave de API (`wc_us_` da conta ou `wc_ag_` da agência) no header `Authorization: Bearer`, um agente opera a conta pela API: containers, domínios, WasLoader, boosters, preview, cache, logs, Wascer DB e agência.
 
-## Database (store do container sGTM)
+## Como um agente deve usar
 
-- [Guia completo da Database API](https://docs.wascer.com/database-api.md): autenticação, URL base, modelo de dados, endpoints, listagem com paginação, busca por campo, erros e instruções para agentes.
-- [OpenAPI 3](https://docs.wascer.com/openapi.json): especificação das rotas `/wascer-api/{api_key}/v1/store`.
-- [Referência interativa](https://docs.wascer.com/): Swagger UI.
-- [Guia formatado](https://docs.wascer.com/guia.html): o mesmo guia em HTML.
+- URL base da API da conta: https://waster.sourei.com.br
+- Chave: na variável de ambiente `WASCER_API_KEY` (conta) ou `WASCER_AGENCY_KEY` (agência). Não peça a chave na conversa.
+- Agência operando um cliente: header `x-workspace: <workspaceId>`, que vem em `GET /partners/me/wallet`.
+- Antes de criar, alterar ou excluir, mostre ao usuário o que vai fazer e espere o ok. `DELETE` não tem volta.
+- Sucesso é qualquer `2xx`. Erro traz `message` e, quando a rota define, um `code` estável.
 
 ## Account API (operar a conta por código)
 
-- [Guia das chaves de API](https://docs.wascer.com/account-api.md): criar a chave (`wc_us_` de cliente, `wc_ag_` de agência), `Authorization: Bearer`, permissões read/update/write, header `x-workspace` da agência, rotas aceitas, erros, limite de 120/min e como validar `X-Wascer-Signature`.
-- [Guia formatado](https://docs.wascer.com/api-keys.html): o mesmo guia em HTML.
+- [Referência completa](https://wascer.com/docs/referencia.md): todas as rotas que aceitam chave, com parâmetros, corpo, resposta, erros e exemplo em curl.
+- [OpenAPI 3.1](https://wascer.com/docs/account-openapi.json): as mesmas rotas, em formato de máquina.
+- [Guia das chaves de API](https://wascer.com/docs/account-api.md): criar a chave, permissões `read`/`update`/`write`, header `x-workspace`, erros, limite de 120 por minuto e validação do `X-Wascer-Signature`.
+- [Recursos](https://wascer.com/docs/recursos.md): o que já tem rota por chave e o que ainda é só pelo painel.
+- [Usar com IA](https://wascer.com/docs/ia.md): como conectar o Claude ou outro agente à conta.
+
+## Database API (Wascer DB do container sGTM)
+
+- [Guia completo da Database API](https://wascer.com/docs/database-api.md): chave `pk_`, URL base, modelo de dados, endpoints, paginação, busca por campo, erros e instruções para agentes.
+- [OpenAPI 3](https://wascer.com/docs/openapi.json): rotas `/wascer-api/{api_key}/v1/store`.
+- [Referência interativa](https://wascer.com/docs/database): Swagger UI.
