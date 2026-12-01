@@ -2,7 +2,7 @@
 
 API REST para ler e gravar no **Database** (store) do seu container sGTM da Wascer, sem depender de tags no GTM. É o mesmo banco que as tags Waster Store Writer/Read usam e que aparece na aba **Database** do container no painel.
 
-Referência interativa: https://docs.wascer.com/
+Referência interativa: https://wascer.com/docs/database
 
 ## 1. Como começar
 
@@ -13,7 +13,7 @@ Referência interativa: https://docs.wascer.com/
 2. **Pegue o domínio do container**: o mesmo do seu GTM server-side (`<identificador>.soureicdn.com` ou o domínio próprio, na aba **Domínios** do container).
 3. **Teste:** `curl -s "https://<domínio>/wascer-api/<API_KEY>/v1/store/collections"` deve listar as suas collections. Se vier `403`, confira a chave e o escopo; `503`, espere os 2 minutos da ativação.
 
-Para testar pelo navegador, abra https://docs.wascer.com/, preencha domínio e API Key em "Testar com o seu container" e use **Try it out**.
+Para testar pelo navegador, abra https://wascer.com/docs/database, preencha domínio e API Key em "Conecte o seu container" e use **Try it out**.
 
 ## 2. URL base
 

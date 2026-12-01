@@ -2,7 +2,7 @@
 
 Opere a sua conta Wascer por código, sem o painel: containers, flags, domínios, cache, logs e o banco do container. Este guia mostra como criar uma chave, autenticar, operar clientes da carteira (para agências) e validar a assinatura da resposta.
 
-Rotas e formatos: o `openapi.json` da API, servido pela própria API. Esta página é o guia.
+Todas as rotas, com parâmetros, corpo, resposta e exemplo: [Referência](https://wascer.com/docs/referencia). Em formato de máquina: [account-openapi.json](https://wascer.com/docs/account-openapi.json). Esta página é o guia.
 
 ## 1. Como começar
 
@@ -80,14 +80,14 @@ Estas rotas recusam qualquer chave (`403`), mesmo com todas as permissões:
 
 - Cobrança e planos: faturas, formas de pagamento, carteira, troca de plano (`PATCH /containers/{id}/tier`).
 - Gestão das próprias chaves (`/api-keys`, `/partners/me/api-keys`). Criar e revogar chaves só pelo painel.
-- Qualquer rota que não esteja marcada como aceita por chave no `openapi.json` (extensão `x-wascer-api-key`).
+- Qualquer rota que não esteja na [Referência](https://wascer.com/docs/referencia). O que ainda é só pelo painel está em [Recursos](https://wascer.com/docs/recursos).
 
 ## 7. Rotas que aceitam chave
 
 | Área | Rotas |
 |---|---|
 | Containers | `GET /list`, `GET /info`, `POST /createContainer`, `PUT /containers/{id}`, `DELETE /delete/{id}`, `POST /containers/{id}/update-gtm` |
-| Flags | `PATCH /containers/{id}/request-delay`, `user-id`, `geo-headers`, `device-headers`, `click-id-restorer` |
+| Boosters (flags) | `PATCH /containers/{id}/request-delay`, `user-id`, `geo-headers`, `device-headers`, `click-id-restorer` |
 | Domínios | `GET`/`POST /containers/{id}/custom-domains`, `GET /custom-domains/{id}/status`, `DELETE /custom-domains/{id}` |
 | Sidecar e loader | `/containers/{id}/sidecar-proxy/*`, `/containers/{id}/custom-loader` |
 | Cache do GTM | `POST /gtm-cache/{id}/enable`, `disable`, `purge` |
@@ -95,9 +95,11 @@ Estas rotas recusam qualquer chave (`403`), mesmo com todas as permissões:
 | Banco do container | `POST /containers/{id}/database/enable` e `/partners/database/*` (activate, deactivate, debug-header, data) |
 | Agência | `/partners/me`: perfil, membros, convites, carteira, contas, onboarding |
 
+Parâmetros, corpo, resposta, erros e exemplo de cada rota: [Referência](https://wascer.com/docs/referencia).
+
 Em `GET /partners/database/data`, mande o `containerId` na query string.
 
-Container de outra conta responde `404`, mesmo que exista.
+Container de outra conta é tratado como se não existisse: a rota responde o mesmo erro de um container inexistente.
 
 Algumas flags dependem do plano do container. `request-delay`, por exemplo, só existe nos planos Business e Enterprise; fora deles a resposta é `403`, com chave ou pelo painel.
 

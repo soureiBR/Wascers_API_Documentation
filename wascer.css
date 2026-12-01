@@ -272,3 +272,15 @@ html.dark-mode .swagger-ui .opblock .highlight-code pre.microlight, html.dark-mo
 .swagger-ui .microlight code span { color: inherit; }
 .swagger-ui .microlight .hljs-attr, .swagger-ui .microlight code span[style*="color"] { font-weight: 500; }
 html.dark-mode .swagger-ui .opblock .highlight-code pre.microlight, html.dark-mode .swagger-ui .opblock pre.microlight, html.dark-mode .swagger-ui pre.microlight, html.dark-mode .swagger-ui .body-param__example { background: var(--surface2) !important; color: var(--text) !important; border-color: var(--border) !important; }
+
+/* Menu com cinco itens: no celular, quebra em linhas em vez de vazar */
+@media (max-width: 720px) { .w-nav { flex-wrap: wrap; row-gap: 6px; } }
+/* Código dentro de tabela quebra em qualquer ponto, para a tabela caber; o nome do campo, na 1ª coluna, fica inteiro */
+.g-doc td code { overflow-wrap: anywhere; }
+.g-doc td:first-child code { overflow-wrap: normal; white-space: nowrap; }
+/* Página inicial: cartões das seções */
+.w-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin: 28px 0; }
+.w-cards a.w-link h3 { font-family: var(--sans); font-size: 17px; margin: 0 0 6px; }
+.w-cards a.w-link p { margin: 0; color: var(--text2); font-size: 14px; line-height: 1.55; }
+.w-cards a.w-link code { font-family: var(--mono); font-size: 0.88em; background: var(--surface2); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; }
+@media (max-width: 720px) { .w-cards { gap: 10px; margin: 18px 0; } }
