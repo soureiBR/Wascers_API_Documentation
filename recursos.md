@@ -18,16 +18,12 @@ O servidor do Google Tag Manager server-side (sGTM) que a Wascer hospeda para vo
 | Trocar a configuração do GTM (Container Config) | [Disponível](https://wascer.com/docs/referencia#trocar-a-configuracao-do-container) |
 | Atualizar a versão do GTM | [Disponível](https://wascer.com/docs/referencia#atualizar-a-versao-do-gtm) |
 | Excluir container | [Disponível](https://wascer.com/docs/referencia#excluir-container) |
-| Acompanhar a publicação do container ao vivo | Em breve |
-| Ver a versão mais recente do GTM | Em breve |
 
 ## Métricas de requisições
 
 | No painel | Pela API |
 |---|---|
 | Requisições do mês de cada container | [Disponível](https://wascer.com/docs/referencia#listar-containers) |
-| Gráfico e totais de requisições por período | Em breve |
-| Requisições por país, site de origem, aparelho e caminho | Em breve |
 
 ## Domínios próprios
 
@@ -126,24 +122,6 @@ Vários domínios por container (Multi-Domain), cada um com SSL automático.
 | Loja de tags: conectar o GitHub, publicar, editar e excluir tags | Em breve |
 | Comissões, indicações e saques | Em breve |
 
-## Plano e cobrança
-
-| No painel | Pela API |
-|---|---|
-| Catálogo de planos | Em breve |
-| Ver, assinar, trocar e cancelar o plano | Em breve |
-| Upgrade automático e cupom | Em breve |
-| Consumo do mês e histórico | Em breve |
-| Dados de cobrança, moeda e cartões | Em breve |
-| Faturas e notas fiscais | Em breve |
-
-## Chaves de API
-
-| No painel | Pela API |
-|---|---|
-| Criar, listar e revogar chaves da conta e da agência | Em breve |
-| Chaves da Database API (`pk_`) | Em breve |
-
 ## Conta e pessoas
 
 | No painel | Pela API |
@@ -172,13 +150,6 @@ Vários domínios por container (Multi-Domain), cada um com SSL automático.
 |---|---|
 | Catálogo de tags | Em breve |
 | Integrações e serviços GTM | Em breve |
-
-## Analytics
-
-| No painel | Pela API |
-|---|---|
-| Conectar o Meta Ads e o Google Analytics | Em breve |
-| Contas de anúncios e campanhas por período | Em breve |
 
 ## Próximos passos
 
