@@ -91,4 +91,4 @@ Para o agente ler e gravar no Wascer DB do seu sGTM no dia a dia, use a [Databas
 
 ## O que ainda é só pelo painel
 
-Pessoas com acesso à conta, suporte, conexão com o Google, templates e integrações ainda não têm rota por chave. O que já tem rota está em [Recursos](https://wascer.com/docs/recursos).
+Pessoas com acesso à conta, suporte, templates e integrações ainda não têm rota por chave. O que já tem rota está em [Recursos](https://wascer.com/docs/recursos).
