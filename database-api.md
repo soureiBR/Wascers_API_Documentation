@@ -6,22 +6,29 @@ Referência interativa: https://wascer.com/docs/database
 
 ## 1. Como começar
 
-1. **Crie a chave.** No painel da Wascer: **Configurações → Chaves de API → Criar Chave de API**, marque o escopo `database:access` e crie. Copie a **API Key** (começa com `pk_`); o API Secret não é usado nesta API.
-   - A chave vale para todos os containers da sua conta e começa a funcionar em até ~2 minutos.
-   - A IP Whitelist da chave não se aplica a esta API.
-   - Revogar a chave no painel corta o acesso em até ~2 minutos.
+1. **Pegue a chave do container.** No painel da Wascer, abra o container e copie a **Chave de API do container** (começa com `wc_ctn_`), na Visão geral.
+   - Cada container tem a sua, e ela abre só o banco dele.
+   - A chave só funciona com o Wascer DB ligado no container.
+   - Para cortar o acesso, use **Gerar nova chave**: as chaves anteriores do container deixam de valer.
+   - Chaves antigas `pk_` continuam valendo no container até você gerar uma nova.
 2. **Pegue o domínio do container**: o mesmo do seu GTM server-side (`<identificador>.soureicdn.com` ou o domínio próprio, na aba **Domínios** do container).
-3. **Teste:** `curl -s "https://<domínio>/wascer-api/<API_KEY>/v1/store/collections"` deve listar as suas collections. Se vier `403`, confira a chave e o escopo; `503`, espere os 2 minutos da ativação.
+3. **Teste:** `curl -s "https://<domínio>/wascer-api/v1/store/collections" -H "Authorization: Bearer $WASCER_API_KEY"` deve listar as suas collections. Se vier `403`, confira a chave; `503`, confira se o Wascer DB está ligado e espere uns 2 minutos depois de ligar.
 
 Para testar pelo navegador, abra https://wascer.com/docs/database, preencha domínio e API Key em "Conecte o seu container" e use **Try it out**.
 
-## 2. URL base
+## 2. URL base e autenticação
 
 ```
-https://<host-do-container>/wascer-api/<API_KEY>/v1/store
+https://<host-do-container>/wascer-api/v1/store
 ```
 
-A chave vai no caminho da URL. Trate a URL inteira como segredo.
+Mande a chave no header de toda chamada:
+
+```
+Authorization: Bearer wc_ctn_...
+```
+
+A forma antiga, com a chave no caminho (`/wascer-api/<API_KEY>/v1/store`), ainda é aceita, mas deixa a chave na URL. Prefira o header.
 
 ## 3. Modelo de dados
 
@@ -71,26 +78,27 @@ Corpo: `{ "code": "...", "message": "..." }`.
 | HTTP | code | Causa comum |
 |---|---|---|
 | 400 | `WASCER_INVALID_REQUEST` | Corpo, filtro, cursor ou nome inválido |
-| 403 | `WASCER_FORBIDDEN` | Chave errada, revogada ou sem `database:access` |
+| 403 | `WASCER_FORBIDDEN` | Chave errada, trocada ou de outro container, ou header fora do formato `Bearer <chave>` |
 | 404 | `WASCER_NOT_FOUND` | Documento inexistente |
 | 409 | `WASCER_CONFLICT` | `document_key` já existe (no POST de criação) |
 | 413 | `WASCER_PAYLOAD_TOO_LARGE` | `data` acima de 500 KB |
-| 503 | `WASCER_FEATURE_DISABLED` | API ainda não ativa no container (crie a chave e aguarde ~2 min) |
+| 503 | `WASCER_FEATURE_DISABLED` | API não ativa no container (ligue o Wascer DB e aguarde ~2 min) |
 
 ## 7. Exemplos
 
 ```bash
-BASE="https://<host-do-container>/wascer-api/$WASCER_API_KEY/v1/store"
+BASE="https://<host-do-container>/wascer-api/v1/store"
+AUTH="Authorization: Bearer $WASCER_API_KEY"
 
-curl -s "$BASE/collections"
+curl -s "$BASE/collections" -H "$AUTH"
 
-curl -s "$BASE/collections/purchases/documents?limit=10&order=DESC"
+curl -s "$BASE/collections/purchases/documents?limit=10&order=DESC" -H "$AUTH"
 
-curl -s -X POST "$BASE/collections/purchases/documents/query" \
+curl -s -X POST "$BASE/collections/purchases/documents/query" -H "$AUTH" \
   -H 'Content-Type: application/json' \
   -d '{"filter":{"conditions":[{"field":"gclid","operator":"exists"}]}}'
 
-curl -s -X PUT "$BASE/collections/purchases/documents/ORDER-123" \
+curl -s -X PUT "$BASE/collections/purchases/documents/ORDER-123" -H "$AUTH" \
   -H 'Content-Type: application/json' \
   -d '{"data":{"gclid":"Cj0KCQ...","value":199.9}}'
 ```

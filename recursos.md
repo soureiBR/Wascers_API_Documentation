@@ -1,9 +1,9 @@
 # Recursos da Wascer
 
-Tudo o que a Wascer faz, área por área, e o que já dá para fazer pela API com uma chave só (`wc_us_` da conta ou `wc_ag_` da agência). A meta é que tudo o que você faz no painel também possa ser feito pela API, por um sistema seu ou por um agente de IA.
+O que dá para fazer pela API, área por área, com uma chave só (`wc_us_` da conta ou `wc_ag_` da agência), por um sistema seu ou por um agente de IA.
 
 - **Disponível**: tem rota por chave. O link leva à rota na [Referência](https://wascer.com/docs/referencia).
-- **Database API**: pela [Database API](https://wascer.com/docs/guia), com a chave `pk_` do container.
+- **Database API**: pela [Database API](https://wascer.com/docs/guia), com a chave do container (`wc_ctn_`).
 - **Em breve**: por enquanto, só pelo painel.
 
 ## Containers
@@ -98,10 +98,22 @@ Vários domínios por container (Multi-Domain), cada um com SSL automático.
 | Listar e buscar documentos | [Disponível](https://wascer.com/docs/referencia#listar-documentos) |
 | Editar um documento | [Disponível](https://wascer.com/docs/referencia#editar-um-documento) |
 | Apagar um campo do documento | [Disponível](https://wascer.com/docs/referencia#apagar-um-campo-do-documento) |
-| Criar e listar coleções | [Database API](https://wascer.com/docs/guia) |
+| Criar e listar coleções | [Disponível](https://wascer.com/docs/referencia#listar-colecoes) |
 | Criar, buscar, substituir e apagar documentos | [Database API](https://wascer.com/docs/guia) |
-| Apagar um documento com a chave da conta | Em breve |
-| Mover um documento de coleção | Em breve |
+| Apagar um documento | [Disponível](https://wascer.com/docs/referencia#apagar-um-documento) |
+| Mover um documento de coleção | [Disponível](https://wascer.com/docs/referencia#mover-um-documento-de-colecao) |
+
+## n8n e Evolution
+
+Só com a chave da conta (`wc_us_`).
+
+| No painel | Pela API |
+|---|---|
+| Ver as aplicações e o endereço delas | [Disponível](https://wascer.com/docs/referencia#listar-as-aplicacoes) |
+| Ligar uma aplicação | [Disponível](https://wascer.com/docs/referencia#ligar-uma-aplicacao) |
+| Remover uma aplicação | [Disponível](https://wascer.com/docs/referencia#remover-uma-aplicacao) |
+| Trocar a senha do n8n | [Disponível](https://wascer.com/docs/referencia#trocar-a-senha-do-n8n) |
+| Gerar chave nova da Evolution | [Disponível](https://wascer.com/docs/referencia#gerar-chave-nova-da-evolution) |
 
 ## Agência
 
@@ -115,27 +127,14 @@ Vários domínios por container (Multi-Domain), cada um com SSL automático.
 | Criar conta de cliente | [Disponível](https://wascer.com/docs/referencia#criar-conta-de-cliente) |
 | Vincular uma conta existente | [Disponível](https://wascer.com/docs/referencia#vincular-conta-existente) |
 | Operar a conta de um cliente: containers, domínios, WasLoader, boosters, logs e banco | [Disponível](https://wascer.com/docs/referencia#como-chamar), com o header `x-workspace` |
-| Link de cadastro de cobrança do cliente | Em breve |
-| Contratar, trocar e cancelar o plano do cliente | Em breve |
-| Cartões e faturas da agência | Em breve |
-| Notas fiscais da agência | Em breve |
 | Loja de tags: conectar o GitHub, publicar, editar e excluir tags | Em breve |
-| Comissões, indicações e saques | Em breve |
 
 ## Conta e pessoas
 
 | No painel | Pela API |
 |---|---|
 | Configurações da conta | Em breve |
-| Alertas de uso e e-mails de aviso | Em breve |
 | Pessoas com acesso à conta: convidar, trocar o papel e remover | Em breve |
-
-## Notificações
-
-| No painel | Pela API |
-|---|---|
-| Listar, marcar como lidas e dispensar | Em breve |
-| Receber em tempo real | Em breve |
 
 ## Suporte
 

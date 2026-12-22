@@ -13,7 +13,7 @@ Com uma chave de API, um agente de IA como o Claude opera a sua conta Wascer por
 No painel da Wascer: **Configurações → API** (agência: **Agência → Configurações → API**).
 
 - **Nome**: diga onde a chave vai ficar, como `Claude no notebook`.
-- **Permissões**: o mínimo. Para consultar e investigar, só `read`. Para ligar e desligar recursos, `read` e `update`. Marque `write` só se o agente for criar ou excluir coisas.
+- **Permissões**: o mínimo. Para consultar e investigar, só `read`. Use `write` só se o agente for criar, editar ou excluir coisas.
 - **Expiração**: ponha uma data. Quando vencer, crie outra.
 - **Agência**: a chave `wc_ag_` alcança todos os clientes da carteira. O agente escolhe o cliente pelo header `x-workspace`.
 
@@ -76,7 +76,7 @@ O Claude Code lê a documentação, monta as chamadas e roda com `curl`, dentro 
 | [account-openapi.json](https://wascer.com/docs/account-openapi.json) | As mesmas rotas, em OpenAPI 3.1 |
 | [account-api.md](https://wascer.com/docs/account-api.md) | Chaves: permissões, agência, erros, limite e assinatura da resposta |
 | [recursos.md](https://wascer.com/docs/recursos.md) | O que já tem rota e o que ainda é só pelo painel |
-| [database-api.md](https://wascer.com/docs/database-api.md) | Database API do Wascer DB, com a chave `pk_` |
+| [database-api.md](https://wascer.com/docs/database-api.md) | Database API do Wascer DB, com a chave do container (`wc_ctn_`) |
 
 Para o agente ler e gravar no Wascer DB do seu sGTM no dia a dia, use a [Database API](https://wascer.com/docs/database): a página tem um gerador de prompt pronto.
 
@@ -91,4 +91,4 @@ Para o agente ler e gravar no Wascer DB do seu sGTM no dia a dia, use a [Databas
 
 ## O que ainda é só pelo painel
 
-Plano e cobrança, chaves de API, pessoas com acesso à conta, notificações, suporte, conexão com o Google, integrações e analytics ainda não têm rota por chave. O que já tem rota está em [Recursos](https://wascer.com/docs/recursos).
+Pessoas com acesso à conta, suporte, conexão com o Google, templates e integrações ainda não têm rota por chave. O que já tem rota está em [Recursos](https://wascer.com/docs/recursos).
