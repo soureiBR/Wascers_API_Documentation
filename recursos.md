@@ -71,14 +71,6 @@ Vários domínios por container (Multi-Domain), cada um com SSL automático.
 | Desligar o cache | [Disponível](https://wascer.com/docs/referencia#desligar-o-cache-do-gtm) |
 | Limpar o cache | [Disponível](https://wascer.com/docs/referencia#limpar-o-cache-do-gtm) |
 
-## Conexão com o Google
-
-| No painel | Pela API |
-|---|---|
-| Conectar e desconectar a conta Google | Em breve |
-| Enviar, ver e remover a service account do Google | Em breve |
-| Listar planilhas do Google Sheets | Em breve |
-
 ## Logs do sistema
 
 | No painel | Pela API |
