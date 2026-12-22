@@ -24,7 +24,7 @@
     </section>
 
     <div class="w-steps">
-      <div class="w-card w-step"><span class="n">1</span><h3>Crie a chave</h3><p>No painel: <b>Configurações → Chaves de API → Criar Chave de API</b>, com o escopo <code>database:access</code>. Copie a <b>API Key</b> (<code>pk_…</code>). Leva até 2 minutos para ativar.</p></div>
+      <div class="w-card w-step"><span class="n">1</span><h3>Pegue a chave</h3><p>No painel, abra o container e copie a <b>Chave de API do container</b> (<code>wc_ctn_…</code>), na Visão geral. O Wascer DB precisa estar ligado.</p></div>
       <div class="w-card w-step"><span class="n">2</span><h3>Pegue o domínio</h3><p>É o domínio do seu GTM server-side: <code>&lt;identificador&gt;.soureicdn.com</code> ou o domínio próprio, na aba <b>Domínios</b> do container.</p></div>
       <div class="w-card w-step"><span class="n">3</span><h3>Use</h3><p>Preencha abaixo e escolha: <b>Testar nas rotas</b> (Try it out logo abaixo) ou <b>Copiar prompt para IA</b> e colar no seu agente.</p></div>
     </div>
@@ -34,7 +34,7 @@
       <p class="sub">Os valores ficam só no seu navegador. Sem a chave, o prompt usa a variável <code>WASCER_API_KEY</code>.</p>
       <form id="start">
         <label>Domínio do container<input id="host" placeholder="abc123.soureicdn.com" autocomplete="off" inputmode="url"></label>
-        <label>API Key<input id="key" placeholder="pk_…" autocomplete="off"></label>
+        <label>API Key<input id="key" placeholder="wc_ctn_…" autocomplete="off"></label>
         <div class="w-actions">
           <button class="w-btn" type="submit">Testar nas rotas</button>
           <button class="w-btn w-btn-ghost" type="button" id="copy">Copiar prompt para IA</button>
@@ -45,7 +45,7 @@
         <pre class="w-prompt" id="prompt"></pre>
         <p class="w-note">Cole no agente de IA que você usa e peça o que precisa, por exemplo: <i>"ache as compras com gclid dos últimos 7 dias"</i>. Ele só lê, a menos que você peça para gravar ou apagar.</p>
       </details>
-      <div class="w-base">URL base para o seu sistema: <code>https://&lt;domínio&gt;/wascer-api/&lt;pk_…&gt;/v1/store</code>. A chave vai no caminho; trate a URL como senha.</div>
+      <div class="w-base">URL base para o seu sistema: <code>https://&lt;domínio&gt;/wascer-api/v1/store</code>. Mande a chave no header <code>Authorization: Bearer</code> e trate-a como senha.</div>
     </section>
 
 
@@ -84,11 +84,12 @@
     function buildPrompt() {
       var host = cleanHost() || '<domínio-do-container>';
       var key = document.getElementById('key').value.trim() || '$WASCER_API_KEY';
-      var base = 'https://' + host + '/wascer-api/' + key + '/v1/store';
+      var base = 'https://' + host + '/wascer-api/v1/store';
       return [
         'Você tem acesso ao Database do meu container sGTM na Wascer.',
         'Leia primeiro a documentação: ' + DOCS,
-        'URL base da API: ' + base + (key === '$WASCER_API_KEY' ? ' (a chave está na variável de ambiente WASCER_API_KEY)' : ' (já inclui a minha chave; não a exponha)'),
+        'URL base da API: ' + base,
+        'Envie em toda chamada o header Authorization: Bearer ' + key + (key === '$WASCER_API_KEY' ? ' (a chave está na variável de ambiente WASCER_API_KEY)' : ' (é a minha chave; não a exponha)'),
         'Comece listando as collections e alguns documentos para entender o formato.',
         'Para encontrar registros, liste com order=DESC&limit=500 e siga next_cursor até null.',
         'Não grave nem apague dados sem eu pedir.'
@@ -121,19 +122,7 @@
         if (baseUrl) {
           spec.servers = [{ url: /^https?:\/\//.test(baseUrl) ? baseUrl : 'https://' + baseUrl }];
         }
-        if (apiKey) {
-          Object.values(spec.paths).forEach(function (ops) {
-            Object.values(ops).forEach(function (op) {
-              (op.parameters || []).forEach(function (p) {
-                if (p.name !== 'api_key') return;
-                // O Swagger UI preenche pelo example antes do default.
-                p.example = apiKey;
-                p.schema = Object.assign({}, p.schema, { default: apiKey, example: apiKey });
-              });
-            });
-          });
-        }
-        SwaggerUIBundle({
+        var ui = SwaggerUIBundle({
           spec: spec,
           dom_id: '#swagger-ui',
           // Sem deep link: o Swagger reescrevia o hash (#ia virava #/ia) e quebrava as âncoras da página.
@@ -146,7 +135,7 @@
           tryItOutEnabled: !!apiKey,
           // Cores dos exemplos: tema claro do Swagger no claro, nord no escuro.
           syntaxHighlight: { activated: true, theme: document.documentElement.classList.contains('dark-mode') ? 'nord' : 'idea' },
-          onComplete: function () { if (goRef) setTimeout(function () { document.getElementById('referencia').scrollIntoView(); }, 300); },
+          onComplete: function () { if (apiKey) ui.preauthorizeApiKey('chave', apiKey); if (goRef) setTimeout(function () { document.getElementById('referencia').scrollIntoView(); }, 300); },
         });
       });
   </script>

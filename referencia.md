@@ -2,7 +2,7 @@
 
 Todas as rotas que aceitam chave de API, com parâmetros, corpo, resposta, erros e exemplo. Com uma chave só, um sistema ou um agente de IA faz pela API o que você faz no painel nestas áreas. Para criar a chave e entender as permissões, veja [Chaves de API](https://wascer.com/docs/api-keys).
 
-O que ainda não tem rota por chave está em [Recursos](https://wascer.com/docs/recursos). A mesma referência, em formato de máquina: [account-openapi.json](https://wascer.com/docs/account-openapi.json).
+O resumo por área está em [Recursos](https://wascer.com/docs/recursos). A mesma referência, em formato de máquina: [account-openapi.json](https://wascer.com/docs/account-openapi.json).
 
 ## Como chamar
 
@@ -10,7 +10,7 @@ O que ainda não tem rota por chave está em [Recursos](https://wascer.com/docs/
 - Chave no header: `Authorization: Bearer <chave>`. Chave de conta começa com `wc_us_`; de agência, com `wc_ag_`.
 - Mande um `x-request-id` (UUID) em cada chamada. Ele volta na resposta e ajuda o suporte a achar a sua requisição.
 - Corpo em JSON, com `Content-Type: application/json`.
-- Permissão exigida pelo método: `GET` pede `read`; `PUT` e `PATCH` pedem `update`; `POST` e `DELETE` pedem `write`.
+- Permissão exigida pelo método: `GET` pede `read`; `POST`, `PUT`, `PATCH` e `DELETE` pedem `write`. Quem tem `write` também lê.
 - Agência operando um cliente: nas rotas marcadas "chave de conta ou de agência", mande também `x-workspace: <workspaceId do cliente>`. O `workspaceId` vem em [Listar a carteira de clientes](#listar-a-carteira-de-clientes). Nas rotas "só chave de agência", não mande `x-workspace`.
 - Sucesso: trate qualquer status `2xx` como sucesso. A maioria responde `200`.
 - Erros vêm em JSON com `message` e, quando a rota define, um `code` estável. Decida pelo `code`, nunca pelo texto da `message`.
@@ -42,21 +42,28 @@ export CONTAINER_ID="..."             # containerId que vem em GET /list
 | Containers | [Listar containers](#listar-containers) | `GET /list` | conta ou agência | `read` |
 | Containers | [Ver um container](#ver-um-container) | `GET /info` | conta ou agência | `read` |
 | Containers | [Criar container](#criar-container) | `POST /createContainer` | conta ou agência | `write` |
-| Containers | [Trocar a configuração do container](#trocar-a-configuracao-do-container) | `PUT /containers/{containerId}` | conta ou agência | `update` |
+| Containers | [Trocar a configuração do container](#trocar-a-configuracao-do-container) | `PUT /containers/{containerId}` | conta ou agência | `write` |
 | Containers | [Atualizar a versão do GTM](#atualizar-a-versao-do-gtm) | `POST /containers/{containerId}/update-gtm` | conta ou agência | `write` |
 | Containers | [Excluir container](#excluir-container) | `DELETE /delete/{containerId}` | conta ou agência | `write` |
+| Métricas e uso | [Requisições por dia](#requisicoes-por-dia) | `GET /requests/daily` | conta ou agência | `read` |
+| Métricas e uso | [Requisições dos últimos 30 dias](#requisicoes-dos-ultimos-30-dias) | `GET /metrics/requests/last-30-days` | conta ou agência | `read` |
+| Métricas e uso | [Requisições ao longo do tempo](#requisicoes-ao-longo-do-tempo) | `GET /metrics` | conta ou agência | `read` |
+| Métricas e uso | [Requisições por host](#requisicoes-por-host) | `GET /metrics/requests/by-host` | conta ou agência | `read` |
+| Métricas e uso | [Detalhes das requisições](#detalhes-das-requisicoes) | `GET /metrics/requests/volume` | conta ou agência | `read` |
+| Métricas e uso | [Uso da conta no mês](#uso-da-conta-no-mes) | `GET /usage-analytics` | conta ou agência | `read` |
+| Métricas e uso | [Percentual do limite usado](#percentual-do-limite-usado) | `GET /usage-warning/requests` | conta ou agência | `read` |
 | Domínios próprios | [Adicionar domínio](#adicionar-dominio) | `POST /containers/{containerId}/custom-domains` | conta ou agência | `write` |
 | Domínios próprios | [Listar domínios](#listar-dominios) | `GET /containers/{containerId}/custom-domains` | conta ou agência | `read` |
 | Domínios próprios | [Ver status do domínio](#ver-status-do-dominio) | `GET /custom-domains/{id}/status` | conta ou agência | `read` |
 | Domínios próprios | [Remover domínio](#remover-dominio) | `DELETE /custom-domains/{id}` | conta ou agência | `write` |
 | WasLoader e Cookie Shield | [Ver o WasLoader](#ver-o-wasloader) | `GET /containers/{containerId}/custom-loader` | conta ou agência | `read` |
 | WasLoader e Cookie Shield | [Criar o WasLoader](#criar-o-wasloader) | `POST /containers/{containerId}/custom-loader` | conta ou agência | `write` |
-| WasLoader e Cookie Shield | [Editar o WasLoader](#editar-o-wasloader) | `PUT /containers/{containerId}/custom-loader` | conta ou agência | `update` |
-| Boosters | [Event Delay](#event-delay) | `PATCH /containers/{containerId}/request-delay` | conta ou agência | `update` |
-| Boosters | [User ID](#user-id) | `PATCH /containers/{containerId}/user-id` | conta ou agência | `update` |
-| Boosters | [Geo Location](#geo-location) | `PATCH /containers/{containerId}/geo-headers` | conta ou agência | `update` |
-| Boosters | [Device headers](#device-headers) | `PATCH /containers/{containerId}/device-headers` | conta ou agência | `update` |
-| Boosters | [Click ID Restorer](#click-id-restorer) | `PATCH /containers/{containerId}/click-id-restorer` | conta ou agência | `update` |
+| WasLoader e Cookie Shield | [Editar o WasLoader](#editar-o-wasloader) | `PUT /containers/{containerId}/custom-loader` | conta ou agência | `write` |
+| Boosters | [Event Delay](#event-delay) | `PATCH /containers/{containerId}/request-delay` | conta ou agência | `write` |
+| Boosters | [User ID](#user-id) | `PATCH /containers/{containerId}/user-id` | conta ou agência | `write` |
+| Boosters | [Geo Location](#geo-location) | `PATCH /containers/{containerId}/geo-headers` | conta ou agência | `write` |
+| Boosters | [Device headers](#device-headers) | `PATCH /containers/{containerId}/device-headers` | conta ou agência | `write` |
+| Boosters | [Click ID Restorer](#click-id-restorer) | `PATCH /containers/{containerId}/click-id-restorer` | conta ou agência | `write` |
 | sGTM Preview Config | [Ligar o preview](#ligar-o-preview) | `POST /containers/{containerId}/sidecar-proxy/enable` | conta ou agência | `write` |
 | sGTM Preview Config | [Desligar o preview](#desligar-o-preview) | `POST /containers/{containerId}/sidecar-proxy/disable` | conta ou agência | `write` |
 | sGTM Preview Config | [Ver o status do preview](#ver-o-status-do-preview) | `GET /containers/{containerId}/sidecar-proxy/status` | conta ou agência | `read` |
@@ -64,7 +71,7 @@ export CONTAINER_ID="..."             # containerId que vem em GET /list
 | Cache do GTM | [Desligar o cache do GTM](#desligar-o-cache-do-gtm) | `POST /gtm-cache/{id}/disable` | conta ou agência | `write` |
 | Cache do GTM | [Limpar o cache do GTM](#limpar-o-cache-do-gtm) | `POST /gtm-cache/{id}/purge` | conta ou agência | `write` |
 | Logs do sistema | [Ver a coleta de logs](#ver-a-coleta-de-logs) | `GET /containers/{containerId}/tracking-logs/config` | conta ou agência | `read` |
-| Logs do sistema | [Ligar ou desligar a coleta de logs](#ligar-ou-desligar-a-coleta-de-logs) | `PATCH /containers/{containerId}/tracking-logs/config` | conta ou agência | `update` |
+| Logs do sistema | [Ligar ou desligar a coleta de logs](#ligar-ou-desligar-a-coleta-de-logs) | `PATCH /containers/{containerId}/tracking-logs/config` | conta ou agência | `write` |
 | Logs do sistema | [Listar logs](#listar-logs) | `GET /containers/{containerId}/tracking-logs` | conta ou agência | `read` |
 | Logs do sistema | [Listar tipos de evento](#listar-tipos-de-evento) | `GET /containers/{containerId}/tracking-logs/event-types` | conta ou agência | `read` |
 | Logs do sistema | [Ver um log](#ver-um-log) | `GET /containers/{containerId}/tracking-logs/{logId}` | conta ou agência | `read` |
@@ -75,14 +82,23 @@ export CONTAINER_ID="..."             # containerId que vem em GET /list
 | Wascer DB | [Ligar o preview do banco](#ligar-o-preview-do-banco) | `POST /partners/database/debug-header/enable` | conta ou agência | `write` |
 | Wascer DB | [Desligar o preview do banco](#desligar-o-preview-do-banco) | `POST /partners/database/debug-header/disable` | conta ou agência | `write` |
 | Wascer DB | [Listar documentos](#listar-documentos) | `GET /partners/database/data` | conta ou agência | `read` |
-| Wascer DB | [Editar um documento](#editar-um-documento) | `PATCH /partners/database/data` | conta ou agência | `update` |
+| Wascer DB | [Editar um documento](#editar-um-documento) | `PATCH /partners/database/data` | conta ou agência | `write` |
 | Wascer DB | [Apagar um campo do documento](#apagar-um-campo-do-documento) | `DELETE /partners/database/data` | conta ou agência | `write` |
+| Wascer DB | [Listar coleções](#listar-colecoes) | `GET /database/container/{containerId}/collections` | conta ou agência | `read` |
+| Wascer DB | [Criar coleção](#criar-colecao) | `POST /database/container/{containerId}/collections` | conta ou agência | `write` |
+| Wascer DB | [Mover um documento de coleção](#mover-um-documento-de-colecao) | `PATCH /database/container/{containerId}/document/{documentKey}/collection` | conta ou agência | `write` |
+| Wascer DB | [Apagar um documento](#apagar-um-documento) | `DELETE /database/container/{containerId}/document/{documentKey}` | conta ou agência | `write` |
+| n8n e Evolution | [Listar as aplicações](#listar-as-aplicacoes) | `GET /apps` | conta | `read` |
+| n8n e Evolution | [Ligar uma aplicação](#ligar-uma-aplicacao) | `PUT /apps/{product}` | conta | `write` |
+| n8n e Evolution | [Remover uma aplicação](#remover-uma-aplicacao) | `DELETE /apps/{product}` | conta | `write` |
+| n8n e Evolution | [Trocar a senha do n8n](#trocar-a-senha-do-n8n) | `PUT /apps/n8n/password` | conta | `write` |
+| n8n e Evolution | [Gerar chave nova da Evolution](#gerar-chave-nova-da-evolution) | `POST /apps/evolution/key` | conta | `write` |
 | Agência | [Ver os dados da agência](#ver-os-dados-da-agencia) | `GET /partners/me` | agência | `read` |
-| Agência | [Editar os dados da agência](#editar-os-dados-da-agencia) | `PATCH /partners/me` | agência | `update` |
+| Agência | [Editar os dados da agência](#editar-os-dados-da-agencia) | `PATCH /partners/me` | agência | `write` |
 | Agência | [Ver o onboarding da agência](#ver-o-onboarding-da-agencia) | `GET /partners/me/onboarding` | agência | `read` |
-| Agência | [Atualizar o onboarding da agência](#atualizar-o-onboarding-da-agencia) | `PATCH /partners/me/onboarding` | agência | `update` |
+| Agência | [Atualizar o onboarding da agência](#atualizar-o-onboarding-da-agencia) | `PATCH /partners/me/onboarding` | agência | `write` |
 | Agência | [Listar a equipe](#listar-a-equipe) | `GET /partners/me/members` | agência | `read` |
-| Agência | [Trocar o papel de um membro](#trocar-o-papel-de-um-membro) | `PATCH /partners/me/members/{userId}/role` | agência | `update` |
+| Agência | [Trocar o papel de um membro](#trocar-o-papel-de-um-membro) | `PATCH /partners/me/members/{userId}/role` | agência | `write` |
 | Agência | [Remover um membro](#remover-um-membro) | `DELETE /partners/me/members/{userId}` | agência | `write` |
 | Agência | [Convidar para a equipe](#convidar-para-a-equipe) | `POST /partners/me/members/invites` | agência | `write` |
 | Agência | [Listar convites da equipe](#listar-convites-da-equipe) | `GET /partners/me/members/invites` | agência | `read` |
@@ -255,7 +271,7 @@ curl -s -X POST "https://waster.sourei.com.br/createContainer" \
 
 ### Trocar a configuração do container
 
-`PUT /containers/{containerId}` · Edição (`update`) · chave de conta ou de agência
+`PUT /containers/{containerId}` · Escrita (`write`) · chave de conta ou de agência
 
 Troca a chave de configuração do GTM (Container Config) de um container que já existe, sem criar outro. Nome, identificador e endereço não mudam. A troca entra numa fila e chega ao container em instantes.
 
@@ -366,6 +382,297 @@ Exclui o container de vez, junto com os domínios próprios dele. Não tem como 
 
 ```bash
 curl -s -X DELETE "https://waster.sourei.com.br/delete/$CONTAINER_ID" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+## Métricas e uso
+
+Requisições recebidas pelos containers e quanto do limite do mês já foi usado. Os dias são contados em UTC.
+
+### Requisições por dia
+
+`GET /requests/daily` · Leitura (`read`) · chave de conta ou de agência
+
+Traz as requisições por dia da conta e de cada container, até o último dia já coletado (normalmente ontem, em UTC).
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `days` | query | integer | não | Tamanho do período, de 7 a 90 dias. Padrão 30. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `from` | string | Primeiro dia do período, `AAAA-MM-DD`. |
+| `to` | string | Último dia do período, incluído. |
+| `days` | integer | Quantos dias. |
+| `total` | number | Soma da conta no período, com containers já excluídos. |
+| `daily` | number[] | Um valor por dia, do mais antigo ao mais novo. |
+| `containers` | object[] | Só containers com requisições registradas no período. |
+| `containers[].containerId` | string | ID do container. |
+| `containers[].total` | number | Soma do container no período. |
+| `containers[].daily` | number[] | Um valor por dia, do mais antigo ao mais novo. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` | `invalid_days` | `days` não é um inteiro de 7 a 90. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/requests/daily?days=30" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Requisições dos últimos 30 dias
+
+`GET /metrics/requests/last-30-days` · Leitura (`read`) · chave de conta ou de agência
+
+Traz o total de requisições de um container nos últimos 30 dias, até ontem.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | query | string (uuid) | sim | ID do container. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `lastThirtyDaysUsage` | number | Total de requisições. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Pedido inválido, ou container não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/metrics/requests/last-30-days?containerId=$CONTAINER_ID" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Requisições ao longo do tempo
+
+`GET /metrics` · Leitura (`read`) · chave de conta ou de agência
+
+Traz a série de requisições de um container: por hora em `24h`, por dia nos outros períodos.
+
+- Em `custom`, o instante de cada ponto é o fim do dia contado: meia-noite UTC do dia seguinte.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | query | string (uuid) | sim | ID do container. |
+| `resource` | query | string | sim | Use `requests`. |
+| `timeRange` | query | string | sim | Valores: `24h`, `7d`, `30d`, `custom`. |
+| `startDate` | query | string | não | Obrigatório em `custom`. `AAAA-MM-DD`, a partir de `2025-11-01`. |
+| `endDate` | query | string | não | Obrigatório em `custom`. `AAAA-MM-DD`, antes de hoje. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `value` | object | O resultado. |
+| `value.status` | string | `success`. |
+| `value.data` | object | Os dados. |
+| `value.data.resultType` | string | `matrix`. |
+| `value.data.result` | object[] | Uma série só. |
+| `value.data.result[].metric` | object | Vazio. |
+| `value.data.result[].values` | array[] | Pontos `[instante, requisições]`: o instante em segundos desde 1970 e o total como texto. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Pedido inválido, ou container não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/metrics?containerId=$CONTAINER_ID&resource=requests&timeRange=7d" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Requisições por host
+
+`GET /metrics/requests/by-host` · Leitura (`read`) · chave de conta ou de agência
+
+Traz as requisições de cada domínio do container, com o total do período anterior para comparar.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | query | string (uuid) | sim | ID do container. |
+| `from` | query | string | sim | Início. Data `AAAA-MM-DD` (UTC) ou instante ISO 8601. |
+| `to` | query | string | sim | Fim, no mesmo formato. Com datas, o dia entra na conta e o período vai até 31 dias. Com instantes, são exatamente 24 horas. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `from` | string | Início pedido. |
+| `to` | string | Fim pedido. |
+| `generatedAt` | string (date-time) | De quando são os números. |
+| `hosts` | object[] | Os domínios do container. |
+| `hosts[].host` | string | Domínio. |
+| `hosts[].kind` | string | `wascer` (endereço padrão) ou `custom` (domínio próprio). |
+| `hosts[].status` | object | Situação do domínio próprio; pode vir `null`. |
+| `hosts[].status.enabled` | boolean | Se está ligado. |
+| `hosts[].status.verificationStatus` | string | Verificação do DNS. |
+| `hosts[].status.sslStatus` | string | Situação do SSL. |
+| `hosts[].daily` | object[] | Requisições por dia. Vem vazio quando o período é de 24 horas. |
+| `hosts[].daily[].date` | string | Dia, `AAAA-MM-DD`. |
+| `hosts[].daily[].requests` | number | Requisições no dia. |
+| `hosts[].total` | number | Total do domínio no período. |
+| `total` | number | Total do container no período. |
+| `previousTotal` | number | Total do período anterior de mesma duração. `null` sem dados. |
+| `missingDays` | string[] | Dias sem dados. Não conte como zero. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Período inválido, ou container não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/metrics/requests/by-host?containerId=$CONTAINER_ID&from=2026-12-01&to=2026-12-14" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Detalhes das requisições
+
+`GET /metrics/requests/volume` · Leitura (`read`) · chave de conta ou de agência
+
+Traz de onde vêm as requisições do container: país, site de origem, aparelho, caminho e outros recortes.
+
+- Cada lista vem com os 15 maiores, por número de requisições.
+- `topClientIps` e `topUserAgents` são dados de visitantes: trate como dados pessoais.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | query | string (uuid) | sim | ID do container. |
+| `timeRange` | query | string | sim | Valores: `12h`, `24h`, `7d`, `14d`, `30d`. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `timeRange` | string | Período pedido. |
+| `topReferers` | object[] | Páginas de origem. Cada item traz `referer` e `requests`. |
+| `topPaths` | object[] | Caminhos. Cada item traz `path` e `requests`. |
+| `topHosts` | object[] | Domínios. Cada item traz `host` e `requests`. |
+| `topBrowsers` | object[] | Navegadores. Cada item traz `browser` e `requests`. |
+| `topOperatingSystems` | object[] | Sistemas operacionais. Cada item traz `operatingSystem` e `requests`. |
+| `topDeviceTypes` | object[] | Tipos de aparelho. Cada item traz `deviceType` e `requests`. |
+| `topAsns` | object[] | Redes (ASN), com `description`. Cada item traz `asn` e `requests`. |
+| `topUserAgents` | object[] | User agents. Cada item traz `userAgent` e `requests`. |
+| `topColoCodes` | object[] | Data centers da Cloudflare. Cada item traz `coloCode` e `requests`. |
+| `topStatusCodes` | object[] | Status HTTP. Cada item traz `statusCode` e `requests`. |
+| `topClientIps` | object[] | IPs dos visitantes. Cada item traz `clientIp` e `requests`. |
+| `topHttpVersions` | object[] | Versões do HTTP. Cada item traz `httpVersion` e `requests`. |
+| `topCacheStatuses` | object[] | Resultados de cache. Cada item traz `cacheStatus` e `requests`. |
+| `topXRequestedWith` | object[] | Valores do header `X-Requested-With`. Cada item traz `xRequestedWith` e `requests`. |
+| `topCountries` | object[] | Países. Cada item traz `country` e `requests`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Pedido inválido, ou container não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/metrics/requests/volume?containerId=$CONTAINER_ID&timeRange=7d" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Uso da conta no mês
+
+`GET /usage-analytics` · Leitura (`read`) · chave de conta ou de agência
+
+Traz o total de requisições da conta no mês, a projeção e a divisão por container.
+
+- Mês sem dados responde `200` com `message` e `data` vazio.
+- Com `containerId`, os dados do container vêm em `containerData` ou em `container`, no lugar de `containers`.
+- No mês corrente podem vir também `plan`, `alerts`, `trends` e `thresholds`.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `month` | query | string | não | Mês, `AAAA-MM`. Padrão: o mês corrente. |
+| `containerId` | query | string | não | Traz também os dados de um container. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `month` | string | Mês consultado. |
+| `totalRequests` | number | Requisições no mês. |
+| `projectedUsage` | number | Projeção para o fim do mês. |
+| `projectedLimitDate` | string (date-time) | Quando o limite deve ser atingido, se houver previsão. |
+| `lastDayRequests` | number | Requisições do último dia coletado. |
+| `growthRate` | number | Crescimento diário, em %. |
+| `percentageOfLimit` | number | Quanto do limite já foi usado, em %. |
+| `containers` | object | Uso por container; a chave é o `containerId`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | `month` fora do formato, ou container sem dados no mês. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/usage-analytics?month=2026-12" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Percentual do limite usado
+
+`GET /usage-warning/requests` · Leitura (`read`) · chave de conta ou de agência
+
+Traz quanto do limite mensal de requisições a conta já usou.
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `monthlyRequestsUsagePercentage` | number | Percentual usado no mês. Pode passar de 100. `0` quando a conta não tem limite. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Conta sem plano. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/usage-warning/requests" \
   -H "Authorization: Bearer $WASCER_API_KEY" \
   -H "x-request-id: $(uuidgen)"
 ```
@@ -652,7 +959,7 @@ curl -s -X POST "https://waster.sourei.com.br/containers/$CONTAINER_ID/custom-lo
 
 ### Editar o WasLoader
 
-`PUT /containers/{containerId}/custom-loader` · Edição (`update`) · chave de conta ou de agência
+`PUT /containers/{containerId}/custom-loader` · Escrita (`write`) · chave de conta ou de agência
 
 Troca a configuração do WasLoader, gera os scripts de novo e publica.
 
@@ -728,7 +1035,7 @@ Recursos extras do proxy que fica na frente do seu sGTM. Cada rota liga ou desli
 
 ### Event Delay
 
-`PATCH /containers/{containerId}/request-delay` · Edição (`update`) · chave de conta ou de agência
+`PATCH /containers/{containerId}/request-delay` · Escrita (`write`) · chave de conta ou de agência
 
 Segura os eventos enviados para `/waster/delay/{minutos}/...` no seu domínio e entrega ao sGTM depois do intervalo, de 1 a 1.500 minutos. Serve, por exemplo, para mandar a compra às plataformas só depois de o pagamento ser confirmado.
 
@@ -776,7 +1083,7 @@ curl -s -X PATCH "https://waster.sourei.com.br/containers/$CONTAINER_ID/request-
 
 ### User ID
 
-`PATCH /containers/{containerId}/user-id` · Edição (`update`) · chave de conta ou de agência
+`PATCH /containers/{containerId}/user-id` · Escrita (`write`) · chave de conta ou de agência
 
 Grava no seu domínio o cookie first-party `x-wascer-user-id`, calculado no servidor a partir da própria requisição (IP, User-Agent, TLS e domínio). Ajuda a reconhecer o visitante mesmo quando os cookies do navegador foram apagados. Não depende do WasLoader.
 
@@ -819,7 +1126,7 @@ curl -s -X PATCH "https://waster.sourei.com.br/containers/$CONTAINER_ID/user-id"
 
 ### Geo Location
 
-`PATCH /containers/{containerId}/geo-headers` · Edição (`update`) · chave de conta ou de agência
+`PATCH /containers/{containerId}/geo-headers` · Escrita (`write`) · chave de conta ou de agência
 
 Repassa ao sGTM, em cada requisição, a localização do visitante (país, região, cidade, CEP e IP) nos headers `X-GEO-*`. Headers `X-GEO-*` vindos do navegador são sempre descartados.
 
@@ -856,7 +1163,7 @@ curl -s -X PATCH "https://waster.sourei.com.br/containers/$CONTAINER_ID/geo-head
 
 ### Device headers
 
-`PATCH /containers/{containerId}/device-headers` · Edição (`update`) · chave de conta ou de agência
+`PATCH /containers/{containerId}/device-headers` · Escrita (`write`) · chave de conta ou de agência
 
 Repassa ao sGTM o aparelho do visitante nos headers `X-DEVICE-*` (tipo, fabricante, modelo, sistema e versão, navegador e versão), lidos dos Client Hints ou, sem eles, do User-Agent. Headers `X-DEVICE-*` vindos do navegador são sempre descartados.
 
@@ -893,7 +1200,7 @@ curl -s -X PATCH "https://waster.sourei.com.br/containers/$CONTAINER_ID/device-h
 
 ### Click ID Restorer
 
-`PATCH /containers/{containerId}/click-id-restorer` · Edição (`update`) · chave de conta ou de agência
+`PATCH /containers/{containerId}/click-id-restorer` · Escrita (`write`) · chave de conta ou de agência
 
 O Safari (ITP) e os bloqueadores tiram o `gclid` e o `msclkid` da URL. Com o Click ID Restorer, você duplica o ID num parâmetro reserva com nome seu (no sufixo da URL final do anúncio, como `qwerty={gclid}`) e a Wascer devolve o parâmetro original antes de o evento chegar ao sGTM.
 
@@ -1190,7 +1497,7 @@ curl -s "https://waster.sourei.com.br/containers/$CONTAINER_ID/tracking-logs/con
 
 ### Ligar ou desligar a coleta de logs
 
-`PATCH /containers/{containerId}/tracking-logs/config` · Edição (`update`) · chave de conta ou de agência
+`PATCH /containers/{containerId}/tracking-logs/config` · Escrita (`write`) · chave de conta ou de agência
 
 Liga ou desliga a coleta. A mudança chega ao container em até 5 minutos.
 
@@ -1453,7 +1760,7 @@ curl -s "https://waster.sourei.com.br/containers/$CONTAINER_ID/tracking-logs/$LO
 
 Banco de documentos JSON do seu sGTM, por chave e organizado em coleções. Cada documento tem até 500 KB e vale por 90 dias depois de criado. No GTM, os templates Wascer Store Writer e Wascer Store Read gravam e leem.
 
-Estas rotas usam a chave da conta para ligar o banco e ver ou corrigir documentos. Para ler e gravar no dia a dia, de qualquer sistema, use a [Database API](https://wascer.com/docs/guia), com a chave `pk_` do container.
+Estas rotas usam a chave da conta para ligar o banco e ver ou corrigir documentos. Para ler e gravar no dia a dia, de qualquer sistema, use a [Database API](https://wascer.com/docs/guia), com a chave do container (`wc_ctn_`).
 
 ### Ligar o Wascer DB
 
@@ -1662,7 +1969,7 @@ curl -s "https://waster.sourei.com.br/partners/database/data?containerId=$CONTAI
 
 ### Editar um documento
 
-`PATCH /partners/database/data` · Edição (`update`) · chave de conta ou de agência
+`PATCH /partners/database/data` · Escrita (`write`) · chave de conta ou de agência
 
 Grava campos num documento que já existe. Os campos enviados entram por cima dos atuais; os outros ficam como estão.
 
@@ -1753,6 +2060,360 @@ curl -s -X DELETE "https://waster.sourei.com.br/partners/database/data" \
   }"
 ```
 
+### Listar coleções
+
+`GET /database/container/{containerId}/collections` · Leitura (`read`) · chave de conta ou de agência
+
+Lista as coleções do banco do container. A `default` sempre aparece.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | caminho | string (uuid) | sim | ID do container. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `container_id` | string (uuid) | ID do container. |
+| `collections` | object[] | As coleções. |
+| `collections[].name` | string | Nome. |
+| `collections[].created_at` | string (date-time) | Quando foi criada. |
+| `total` | integer | Quantas são. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `404` |  | Container não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/database/container/$CONTAINER_ID/collections" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Criar coleção
+
+`POST /database/container/{containerId}/collections` · Escrita (`write`) · chave de conta ou de agência
+
+Cria uma coleção vazia.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | caminho | string (uuid) | sim | ID do container. |
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `name` | string | sim | Nome: letras sem acento, números, `_` e `-`, até 64 caracteres. |
+
+**Resposta `201`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `container_id` | string (uuid) | ID do container. |
+| `name` | string | Nome da coleção. |
+| `message` | string | Mensagem sobre o resultado. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Nome de coleção ausente ou inválido. |
+| `404` |  | Container não existe ou é de outra conta. |
+| `409` |  | A coleção já existe. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/database/container/$CONTAINER_ID/collections" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d "{\"name\":\"compras\"}"
+```
+
+### Mover um documento de coleção
+
+`PATCH /database/container/{containerId}/document/{documentKey}/collection` · Escrita (`write`) · chave de conta ou de agência
+
+Leva um documento para outra coleção, com o mesmo conteúdo.
+
+- Se o destino já tiver um documento com a mesma chave, os dois são mesclados: campo repetido fica com o valor do documento movido.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | caminho | string (uuid) | sim | ID do container. |
+| `documentKey` | caminho | string | sim | Chave do documento, codificada para URL. |
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `collection` | string | sim | Coleção de destino. |
+| `from_collection` | string | não | Coleção de origem. Padrão `default`. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `message` | string | Mensagem sobre o resultado. |
+| `container_id` | string (uuid) | ID do container. |
+| `document_key` | string | Chave do documento. |
+| `collection` | string | Coleção em que o documento ficou. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Chave do documento inválida, ou nome de coleção ausente ou inválido. |
+| `404` |  | Container ou documento não encontrado. |
+
+**Exemplo**
+
+```bash
+curl -s -X PATCH "https://waster.sourei.com.br/database/container/$CONTAINER_ID/document/pedido-123/collection" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d "{\"collection\":\"arquivo\",\"from_collection\":\"compras\"}"
+```
+
+### Apagar um documento
+
+`DELETE /database/container/{containerId}/document/{documentKey}` · Escrita (`write`) · chave de conta ou de agência
+
+Apaga o documento inteiro. Não tem volta.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | caminho | string (uuid) | sim | ID do container. |
+| `documentKey` | caminho | string | sim | Chave do documento, codificada para URL. |
+| `collection` | query | string | não | Coleção. Padrão `default`. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `message` | string | Mensagem sobre o resultado. |
+| `container_id` | string (uuid) | ID do container. |
+| `document_key` | string | Chave do documento. |
+| `collection` | string | Coleção de onde saiu. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Chave do documento ou nome de coleção inválido. |
+| `404` |  | Container ou documento não encontrado. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/database/container/$CONTAINER_ID/document/pedido-123?collection=compras" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+## n8n e Evolution
+
+Um n8n e uma Evolution API da própria conta. Só chave de conta (`wc_us_`): chave de agência recebe `403`.
+
+Ligar, remover e trocar credenciais são pedidos assíncronos: a resposta `202` diz que o pedido foi aceito, e o estado aparece em [Listar as aplicações](#listar-as-aplicacoes).
+
+### Listar as aplicações
+
+`GET /apps` · Leitura (`read`) · só chave de conta
+
+Traz as duas aplicações da conta, `n8n` e `evolution`, mesmo as que nunca foram ligadas.
+
+- A resposta traz a chave da Evolution: trate como segredo.
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `available` | boolean | Se a conta pode ligar aplicações. |
+| `apps` | object[] | As aplicações. |
+| `apps[].product` | string | `n8n` ou `evolution`. |
+| `apps[].state` | string | `off`, `pending`, `running`, `stopped` ou `failed`. |
+| `apps[].url` | string | Endereço da aplicação. `null` quando não há. |
+| `apps[].login` | string | E-mail de acesso. Só no n8n. |
+| `apps[].apiKey` | string | Chave da Evolution. Só com ela em `running`. |
+| `apps[].lastError` | string | Último erro. Só em `failed`. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/apps" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Ligar uma aplicação
+
+`PUT /apps/{product}` · Escrita (`write`) · só chave de conta
+
+Liga a aplicação, ou religa uma que está parada.
+
+- Acompanhe por [Listar as aplicações](#listar-as-aplicacoes) até `running`.
+- Para a Evolution, não mande corpo.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `product` | caminho | string | sim | Valores: `n8n`, `evolution`. |
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `email` | string | não | E-mail de acesso ao n8n. Obrigatório para ligar o n8n pela primeira vez ou depois de remover. |
+| `password` | string | não | Senha do n8n, nas mesmas condições: 8 ou mais caracteres, com um número e uma maiúscula, até 72 bytes. |
+
+**Resposta `202`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `product` | string | Aplicação: `n8n` ou `evolution`. |
+| `status` | string | Sempre `pending`: o pedido foi aceito e ainda está sendo aplicado. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` | `access_required` | Faltou `email` ou `password` do n8n. |
+| `400` | `invalid_email` | E-mail inválido. |
+| `400` | `invalid_password` | Senha fora da regra. |
+| `400` | `invalid_product` | Aplicação desconhecida. |
+| `403` | `plan_required` | A conta não pode ligar aplicações. |
+| `409` | `removing` | A aplicação ainda está sendo removida. |
+| `503` | `apps_unavailable` | Aplicações indisponíveis no momento. |
+
+**Exemplo**
+
+```bash
+curl -s -X PUT "https://waster.sourei.com.br/apps/n8n" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d "{\"email\":\"voce@sualoja.com.br\",\"password\":\"$N8N_PASSWORD\"}"
+```
+
+### Remover uma aplicação
+
+`DELETE /apps/{product}` · Escrita (`write`) · só chave de conta
+
+Remove a aplicação e apaga o banco dela. Não tem volta.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `product` | caminho | string | sim | Valores: `n8n`, `evolution`. |
+
+**Resposta `202`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `product` | string | Aplicação: `n8n` ou `evolution`. |
+| `status` | string | Sempre `pending`: o pedido foi aceito e ainda está sendo aplicado. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` | `invalid_product` | Aplicação desconhecida. |
+| `404` | `not_found` | A conta não tem essa aplicação. |
+| `503` | `apps_unavailable` | Aplicações indisponíveis no momento. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/apps/n8n" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Trocar a senha do n8n
+
+`PUT /apps/n8n/password` · Escrita (`write`) · só chave de conta
+
+Troca a senha de acesso ao n8n. A aplicação reinicia com a senha nova.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `password` | string | sim | 8 ou mais caracteres, com um número e uma maiúscula, até 72 bytes. |
+
+**Resposta `202`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `product` | string | Aplicação: `n8n` ou `evolution`. |
+| `status` | string | Sempre `pending`: o pedido foi aceito e ainda está sendo aplicado. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` | `invalid_password` | Senha fora da regra. |
+| `404` | `app_not_found` | A conta não tem n8n. |
+| `503` | `apps_unavailable` | Aplicações indisponíveis no momento. |
+
+**Exemplo**
+
+```bash
+curl -s -X PUT "https://waster.sourei.com.br/apps/n8n/password" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d "{\"password\":\"$N8N_PASSWORD\"}"
+```
+
+### Gerar chave nova da Evolution
+
+`POST /apps/evolution/key` · Escrita (`write`) · só chave de conta
+
+Gera outra chave de API para a Evolution. A anterior deixa de valer.
+
+- A chave nova não vem nesta resposta: leia em [Listar as aplicações](#listar-as-aplicacoes) quando a aplicação voltar a `running`.
+
+**Resposta `202`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `product` | string | Aplicação: `n8n` ou `evolution`. |
+| `status` | string | Sempre `pending`: o pedido foi aceito e ainda está sendo aplicado. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `404` | `not_found` | A conta não tem Evolution. |
+| `503` | `apps_unavailable` | Aplicações indisponíveis no momento. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/apps/evolution/key" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
 ## Agência
 
 Rotas da própria agência: chave `wc_ag_`, sem o header `x-workspace`. Cobrem perfil, onboarding, equipe, convites, carteira de clientes e contas de cliente.
@@ -1807,7 +2468,7 @@ curl -s "https://waster.sourei.com.br/partners/me" \
 
 ### Editar os dados da agência
 
-`PATCH /partners/me` · Edição (`update`) · só chave de agência
+`PATCH /partners/me` · Escrita (`write`) · só chave de agência
 
 Altera o cadastro da agência e devolve o cadastro já gravado. Cada campo é independente: sem o campo, nada muda; com `null` ou texto vazio, o campo é apagado.
 
@@ -1926,7 +2587,7 @@ curl -s "https://waster.sourei.com.br/partners/me/onboarding" \
 
 ### Atualizar o onboarding da agência
 
-`PATCH /partners/me/onboarding` · Edição (`update`) · só chave de agência
+`PATCH /partners/me/onboarding` · Escrita (`write`) · só chave de agência
 
 Conclui ou pula um passo, ou fecha o assistente inteiro. Devolve o mesmo formato da leitura.
 
@@ -2005,7 +2666,7 @@ curl -s "https://waster.sourei.com.br/partners/me/members" \
 
 ### Trocar o papel de um membro
 
-`PATCH /partners/me/members/{userId}/role` · Edição (`update`) · só chave de agência
+`PATCH /partners/me/members/{userId}/role` · Escrita (`write`) · só chave de agência
 
 Troca um membro entre `admin` e `member`. Só o `owner` pode, e ninguém troca o próprio papel nem o do `owner`.
 

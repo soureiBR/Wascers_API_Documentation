@@ -1,21 +1,11 @@
 {
   "openapi": "3.0.0",
   "paths": {
-    "/wascer-api/{api_key}/v1/store/collections": {
+    "/wascer-api/v1/store/collections": {
       "post": {
         "description": "Cria uma nova collection vazia no tenant. Idempotente em relação ao nome.",
         "operationId": "WascerApiController_createCollection",
-        "parameters": [
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
-            }
-          }
-        ],
+        "parameters": [],
         "requestBody": {
           "required": true,
           "content": {
@@ -52,7 +42,7 @@
             }
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -66,7 +56,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -88,17 +78,7 @@
       "get": {
         "description": "Retorna todas as collections do tenant.",
         "operationId": "WascerApiController_listCollections",
-        "parameters": [
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "",
@@ -111,7 +91,7 @@
             }
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -125,7 +105,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -145,7 +125,7 @@
         ]
       }
     },
-    "/wascer-api/{api_key}/v1/store/collections/{collection_name}/documents": {
+    "/wascer-api/v1/store/collections/{collection_name}/documents": {
       "post": {
         "description": "Cria um documento na collection. Falha com 409 se `document_key` já existir.",
         "operationId": "WascerApiController_createDocument",
@@ -157,15 +137,6 @@
             "schema": {
               "example": "users",
               "type": "string"
-            }
-          },
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
             }
           }
         ],
@@ -205,7 +176,7 @@
             }
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -247,7 +218,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -314,15 +285,6 @@
               "example": "dXNlci00Mg==",
               "type": "string"
             }
-          },
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
-            }
           }
         ],
         "responses": {
@@ -337,7 +299,7 @@
             }
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -351,7 +313,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -371,7 +333,7 @@
         ]
       }
     },
-    "/wascer-api/{api_key}/v1/store/collections/{collection_name}/documents/query": {
+    "/wascer-api/v1/store/collections/{collection_name}/documents/query": {
       "post": {
         "description": "Filtra a collection por campos do `data`, do mais recente para o mais antigo. Cada chamada lê no máximo 1000 documentos; enquanto `next_cursor` não for nulo, chame de novo com ele para continuar. Use `created_after`/`created_before` para limitar a janela.",
         "operationId": "WascerApiController_queryDocuments",
@@ -383,15 +345,6 @@
             "schema": {
               "example": "purchases",
               "type": "string"
-            }
-          },
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
             }
           }
         ],
@@ -431,7 +384,7 @@
             }
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -445,7 +398,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -465,7 +418,7 @@
         ]
       }
     },
-    "/wascer-api/{api_key}/v1/store/collections/{collection_name}/documents/{document_key}": {
+    "/wascer-api/v1/store/collections/{collection_name}/documents/{document_key}": {
       "get": {
         "description": "Retorna um documento pelo `document_key`.",
         "operationId": "WascerApiController_getDocument",
@@ -487,15 +440,6 @@
               "example": "user-42",
               "type": "string"
             }
-          },
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
-            }
           }
         ],
         "responses": {
@@ -510,7 +454,7 @@
             }
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -538,7 +482,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -578,15 +522,6 @@
               "example": "user-42",
               "type": "string"
             }
-          },
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
-            }
           }
         ],
         "requestBody": {
@@ -611,7 +546,7 @@
             }
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -639,7 +574,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -679,15 +614,6 @@
               "example": "user-42",
               "type": "string"
             }
-          },
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
-            }
           }
         ],
         "requestBody": {
@@ -712,7 +638,7 @@
             }
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -740,7 +666,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -780,15 +706,6 @@
               "example": "user-42",
               "type": "string"
             }
-          },
-          {
-            "name": "api_key",
-            "required": true,
-            "in": "path",
-            "description": "Chave pública (`pk_…`) de uma API key com escopo `database:access`, criada no painel em Configurações → API keys. Vale para os containers do dono da chave.",
-            "schema": {
-              "example": "pk_0123456789abcdef"
-            }
           }
         ],
         "responses": {
@@ -796,7 +713,7 @@
             "description": "Documento removido"
           },
           "403": {
-            "description": "Chave errada, revogada ou sem o escopo database:access",
+            "description": "Chave ausente, errada, trocada ou de outro container",
             "content": {
               "application/json": {
                 "schema": {
@@ -810,7 +727,7 @@
             }
           },
           "503": {
-            "description": "API ainda não ativa no container (crie a chave e aguarde até 2 min)",
+            "description": "API não ativa no container (ligue o Wascer DB e aguarde até 2 min)",
             "content": {
               "application/json": {
                 "schema": {
@@ -850,6 +767,13 @@
     }
   ],
   "components": {
+    "securitySchemes": {
+      "chave": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Chave de API do container (`wc_ctn_…`), na Visão geral do container no painel. As antigas `pk_…` continuam valendo até você gerar uma nova."
+      }
+    },
     "schemas": {
       "WascerErrorResponseDto": {
         "type": "object",
@@ -1160,5 +1084,10 @@
         ]
       }
     }
-  }
+  },
+  "security": [
+    {
+      "chave": []
+    }
+  ]
 }

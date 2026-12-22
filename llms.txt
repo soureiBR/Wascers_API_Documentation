@@ -14,12 +14,12 @@
 
 - [Referência completa](https://wascer.com/docs/referencia.md): todas as rotas que aceitam chave, com parâmetros, corpo, resposta, erros e exemplo em curl.
 - [OpenAPI 3.1](https://wascer.com/docs/account-openapi.json): as mesmas rotas, em formato de máquina.
-- [Guia das chaves de API](https://wascer.com/docs/account-api.md): criar a chave, permissões `read`/`update`/`write`, header `x-workspace`, erros, limite de 120 por minuto e validação do `X-Wascer-Signature`.
+- [Guia das chaves de API](https://wascer.com/docs/account-api.md): criar a chave, permissões `read` e `write`, header `x-workspace`, erros, limite de 120 por minuto e validação do `X-Wascer-Signature`.
 - [Recursos](https://wascer.com/docs/recursos.md): o que já tem rota por chave e o que ainda é só pelo painel.
 - [Usar com IA](https://wascer.com/docs/ia.md): como conectar o Claude ou outro agente à conta.
 
 ## Database API (Wascer DB do container sGTM)
 
-- [Guia completo da Database API](https://wascer.com/docs/database-api.md): chave `pk_`, URL base, modelo de dados, endpoints, paginação, busca por campo, erros e instruções para agentes.
+- [Guia completo da Database API](https://wascer.com/docs/database-api.md): chave do container (`wc_ctn_`), URL base, modelo de dados, endpoints, paginação, busca por campo, erros e instruções para agentes.
 - [OpenAPI 3](https://wascer.com/docs/openapi.json): rotas `/wascer-api/{api_key}/v1/store`.
 - [Referência interativa](https://wascer.com/docs/database): Swagger UI.

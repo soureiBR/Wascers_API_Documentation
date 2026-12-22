@@ -44,13 +44,12 @@ A chave de agência pertence à agência, não a quem a criou. Só owner e admin
 
 ## 4. Permissões
 
-Cada chave tem uma ou mais permissões. A permissão exigida sai do método HTTP:
+Ao criar a chave, escolha somente leitura (`read`) ou leitura e escrita (`write`). Quem tem `write` também lê. A permissão exigida sai do método HTTP:
 
 | Permissão | Métodos | Exemplo |
 |---|---|---|
 | `read` (Leitura) | `GET` | Listar containers, ler logs |
-| `update` (Edição) | `PUT`, `PATCH` | Ligar ou desligar uma flag |
-| `write` (Escrita) | `POST`, `DELETE` | Criar ou apagar container, ativar o banco |
+| `write` (Escrita) | `POST`, `PUT`, `PATCH`, `DELETE` | Criar, editar ou apagar container, ligar ou desligar uma flag |
 
 Uma chamada sem a permissão necessária recebe `403` com `"code": "insufficient_scope"`.
 
@@ -78,9 +77,8 @@ Regras:
 
 Estas rotas recusam qualquer chave (`403`), mesmo com todas as permissões:
 
-- Cobrança e planos: faturas, formas de pagamento, carteira, troca de plano (`PATCH /containers/{id}/tier`).
 - Gestão das próprias chaves (`/api-keys`, `/partners/me/api-keys`). Criar e revogar chaves só pelo painel.
-- Qualquer rota que não esteja na [Referência](https://wascer.com/docs/referencia). O que ainda é só pelo painel está em [Recursos](https://wascer.com/docs/recursos).
+- Qualquer rota que não esteja na [Referência](https://wascer.com/docs/referencia). O que já tem rota, por área, está em [Recursos](https://wascer.com/docs/recursos).
 
 ## 7. Rotas que aceitam chave
 
@@ -92,7 +90,9 @@ Estas rotas recusam qualquer chave (`403`), mesmo com todas as permissões:
 | Sidecar e loader | `/containers/{id}/sidecar-proxy/*`, `/containers/{id}/custom-loader` |
 | Cache do GTM | `POST /gtm-cache/{id}/enable`, `disable`, `purge` |
 | Logs | `/containers/{id}/tracking-logs` (config, tipos de evento, lista, detalhe, relacionados) |
-| Banco do container | `POST /containers/{id}/database/enable` e `/partners/database/*` (activate, deactivate, debug-header, data) |
+| Banco do container | `POST /containers/{id}/database/enable` e `/partners/database/*` (activate, deactivate, debug-header, data); `/database/container/{id}/collections` (listar e criar), `PATCH .../document/{key}/collection` (mover), `DELETE .../document/{key}` |
+| Métricas e uso | `GET /requests/daily`, `/metrics`, `/metrics/requests/last-30-days`, `/metrics/requests/by-host`, `/metrics/requests/volume`, `/usage-analytics`, `/usage-warning/requests` |
+| n8n e Evolution (só `wc_us_`) | `GET /apps`, `PUT`/`DELETE /apps/{product}`, `PUT /apps/n8n/password`, `POST /apps/evolution/key` |
 | Agência | `/partners/me`: perfil, membros, convites, carteira, contas, onboarding |
 
 Parâmetros, corpo, resposta, erros e exemplo de cada rota: [Referência](https://wascer.com/docs/referencia).
@@ -188,4 +188,4 @@ Respostas sem assinatura: `401`, corpo acima de 5 MB e streams (`text/event-stre
 
 O par `x-api-key` + `x-api-secret` não autentica mais as rotas de container. Crie uma chave nova (`wc_us_` ou `wc_ag_`) no painel e troque o header para `Authorization: Bearer`.
 
-A Database API do container (`/wascer-api/<pk_>/...`, no [guia da Database API](guia.html)) continua usando a chave `pk_`.
+A Database API (no [guia da Database API](guia.html)) usa a chave do próprio container, `wc_ctn_`, que não abre as rotas desta página. As chaves `pk_` que já abriam o banco continuam valendo no container até você gerar uma nova.
