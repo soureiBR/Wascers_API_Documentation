@@ -2,8 +2,8 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Wascer Account API",
-    "version": "2026-12-22",
-    "description": "API da conta Wascer: containers, domínios, WasLoader, boosters, preview, cache, logs, métricas, Wascer DB, n8n, Evolution e agência. Uma chave (`wc_us_` de conta ou `wc_ag_` de agência) no header `Authorization: Bearer`. Guia: https://wascer.com/docs/api-keys · Referência: https://wascer.com/docs/referencia"
+    "version": "2026-12-26",
+    "description": "API da conta Wascer: containers, domínios, WasLoader, boosters, preview, cache, logs, métricas, Wascer DB, n8n, Evolution, agência e loja de tags, conta e pessoas, suporte, catálogo de tags, integrações e serviços GTM. Uma chave (`wc_us_` de conta ou `wc_ag_` de agência) no header `Authorization: Bearer`. Guia: https://wascer.com/docs/api-keys · Referência: https://wascer.com/docs/referencia"
   },
   "servers": [
     {
@@ -59,6 +59,22 @@
     {
       "name": "Agência",
       "description": "Rotas da própria agência: chave `wc_ag_`, sem o header `x-workspace`. Cobrem perfil, onboarding, equipe, convites, carteira de clientes e contas de cliente.\n\nPara operar um cliente da carteira (containers, boosters, logs, banco), use as rotas das outras áreas com a chave da agência e `x-workspace: <workspaceId do cliente>`. O `workspaceId` vem na carteira.\n\nNas escritas de perfil, equipe e contas vale o papel de quem criou a chave: `owner` ou `admin` podem; `member` recebe `403` com `PARTNER_ROLE_FORBIDDEN`."
+    },
+    {
+      "name": "Loja de tags da agência",
+      "description": "A agência publica no catálogo da Wascer tags, variáveis e clients do GTM que ficam em repositórios dela no GitHub. Só chave de agência (`wc_ag_`), sem o header `x-workspace`.\n\nO caminho é: conectar o GitHub, escolher um repositório da conexão e publicar. A tag entra no catálogo na hora, sem revisão; a Wascer pode bloqueá-la depois."
+    },
+    {
+      "name": "Conta e pessoas",
+      "description": "Dados da conta, alertas de uso e as pessoas que têm acesso à conta. Com chave de conta, as rotas agem na própria conta; com chave de agência e `x-workspace`, na conta do cliente da carteira.\n\nPor chave, quem age é sempre o dono da conta (ou a agência, no cliente da carteira): os papéis `admin` e `member` dos convidados não se aplicam. Os e-mails e telefones de alerta só recebem avisos; não mudam o e-mail de login."
+    },
+    {
+      "name": "Suporte",
+      "description": "Tickets de suporte da conta e o registro de atividade dela. Com chave de agência, mande `x-workspace`: o ticket e as respostas saem no nome e no e-mail do dono da conta do cliente.\n\nAnexar arquivo a um ticket ainda é só pelo painel."
+    },
+    {
+      "name": "Templates e integrações",
+      "description": "O catálogo de tags reúne templates de tag, variável e client para o GTM, publicados pela Wascer e por agências. Cada tag aponta para um repositório no GitHub. O zip do repositório sai em `GET /store/tags/{id}/download` (o `downloadPath` de cada item): essa rota é pública e não pede chave.\n\nUma integração é uma plataforma parceira com uma conta GTM própria, um conjunto de templates WEB e SERVER e um limite de serviços por conta. Depois de ativar a integração, você cria serviços GTM: cada serviço cria, na conta GTM da integração, um container WEB por template WEB escolhido e um container SERVER, aplica os templates, publica e sobe um servidor sGTM hospedado pela Wascer.\n\nCriar e excluir um serviço são pedidos assíncronos. Acompanhar o provisionamento em tempo real é só pelo painel; pela API, consulte \"Ver um serviço GTM\" até o `status` sair de `provisioning`."
     }
   ],
   "paths": {
@@ -8217,6 +8233,4912 @@
           },
           "503": {
             "description": "`apps_unavailable`: Aplicações indisponíveis no momento."
+          }
+        }
+      }
+    },
+    "/partners/me/store/github/authorize-url": {
+      "get": {
+        "operationId": "ProviderConnectionsPartnerRoutes_authorizeUrl",
+        "tags": [
+          "Loja de tags da agência"
+        ],
+        "summary": "Conectar o GitHub",
+        "description": "Devolve um endereço do GitHub para a agência autorizar a Wascer a ler os repositórios dela. A conexão não termina pela API: uma pessoa abre o endereço no navegador, escolhe a conta ou organização do GitHub e os repositórios que a Wascer pode ler, e confirma. O GitHub leva a pessoa de volta ao painel da Wascer, e a conexão nova aparece em Listar as conexões com o GitHub.\n\n- Exceção à regra do método: apesar de ser `GET`, pede `write`, porque inicia uma conexão.\n- O endereço vale por 10 minutos e funciona uma vez só. Passou disso, gere outro.\n- A conexão fica registrada em nome de quem criou a chave (`connectedBy`).",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "agency-own"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "authorizeUrl": {
+                      "type": "string",
+                      "description": "Endereço do GitHub para abrir no navegador."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          },
+          "503": {
+            "description": "Não foi possível gerar o endereço agora. Tente de novo."
+          }
+        }
+      }
+    },
+    "/partners/me/store/github/connections": {
+      "get": {
+        "operationId": "ProviderConnectionsPartnerRoutes_listConnections",
+        "tags": [
+          "Loja de tags da agência"
+        ],
+        "summary": "Listar as conexões com o GitHub",
+        "description": "Lista as conexões da agência com o GitHub, da mais nova para a mais antiga. Nenhum token do GitHub aparece na resposta.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "agency-own"
+        },
+        "parameters": [
+          {
+            "name": "includeRevoked",
+            "in": "query",
+            "required": false,
+            "description": "Com `true`, inclui as conexões já desconectadas. Outro valor é ignorado.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "connections": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID da conexão. É o `connectionId` das outras rotas."
+                          },
+                          "githubLogin": {
+                            "type": "string",
+                            "description": "Login no GitHub de quem autorizou."
+                          },
+                          "connectedBy": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do usuário Wascer que gerou o endereço de autorização."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Quando a conexão foi feita."
+                          },
+                          "isActive": {
+                            "type": "boolean",
+                            "description": "`false` quando a conexão foi desconectada."
+                          }
+                        }
+                      },
+                      "description": "Conexões. Sem nenhuma, lista vazia."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/partners/me/store/github/repos": {
+      "get": {
+        "operationId": "ProviderConnectionsPartnerRoutes_listRepos",
+        "tags": [
+          "Loja de tags da agência"
+        ],
+        "summary": "Listar os repositórios do GitHub",
+        "description": "Lista os repositórios que uma conexão enxerga, para escolher o `repoId` ao publicar ou editar uma tag. Consulta o GitHub na hora.\n\n- Lista vazia: o app da Wascer não está instalado em nenhuma conta do GitHub que essa conexão alcança.\n- Com `search`, o filtro vale só para a página que o GitHub devolveu, e `total` vem `null`.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "agency-own"
+        },
+        "parameters": [
+          {
+            "name": "connectionId",
+            "in": "query",
+            "required": true,
+            "description": "ID da conexão (de Listar as conexões com o GitHub).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Trecho de `owner/repo`, sem diferenciar maiúsculas. Até 200 caracteres.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "perPage",
+            "in": "query",
+            "required": false,
+            "description": "Itens por página. Padrão 20, máximo 100.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página. Padrão 1.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "repositories": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer",
+                            "description": "ID do repositório no GitHub. É o `repoId` da tag."
+                          },
+                          "fullName": {
+                            "type": "string",
+                            "description": "Nome no formato `owner/repo`."
+                          },
+                          "defaultBranch": {
+                            "type": "string",
+                            "description": "Branch padrão."
+                          },
+                          "private": {
+                            "type": "boolean",
+                            "description": "Se o repositório é privado."
+                          }
+                        }
+                      },
+                      "description": "Repositórios da página."
+                    },
+                    "page": {
+                      "type": "integer",
+                      "description": "Página atual."
+                    },
+                    "perPage": {
+                      "type": "integer",
+                      "description": "Itens por página."
+                    },
+                    "total": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "Total de repositórios. `null` quando não se sabe."
+                    },
+                    "hasNextPage": {
+                      "type": "boolean",
+                      "description": "Se existe página depois desta."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "`CONNECTION_NOT_FOUND`: A conexão não existe, foi desconectada ou é de outra agência."
+          },
+          "409": {
+            "description": "`GITHUB_REAUTH_REQUIRED`: O acesso ao GitHub venceu. Conecte o GitHub de novo."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          },
+          "502": {
+            "description": "`GITHUB_UNAVAILABLE`: O GitHub não respondeu."
+          }
+        }
+      }
+    },
+    "/partners/me/store/tags": {
+      "post": {
+        "operationId": "WascerStorePartnerRoutes_publish",
+        "tags": [
+          "Loja de tags da agência"
+        ],
+        "summary": "Publicar uma tag",
+        "description": "Publica no catálogo uma tag que está num repositório do GitHub da agência. A tag entra no catálogo na hora.\n\n- Nome do repositório, branch padrão e README vêm do GitHub pela conexão; não vão no corpo.\n- O `title` não é traduzido. A descrição vai em `translations`, um item por idioma, e é opcional.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "agency-own"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID da tag."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "Nome da tag."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "server_tag",
+                        "server_variable",
+                        "server_client",
+                        "web_tag"
+                      ],
+                      "description": "Tipo."
+                    },
+                    "category": {
+                      "type": "string",
+                      "enum": [
+                        "tag",
+                        "variable",
+                        "client",
+                        "web_tag"
+                      ],
+                      "description": "Categoria no catálogo."
+                    },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Ícone."
+                    },
+                    "repoFullName": {
+                      "type": "string",
+                      "description": "Repositório, no formato `owner/repo`."
+                    },
+                    "repoUrl": {
+                      "type": "string",
+                      "description": "Página do repositório no GitHub."
+                    },
+                    "repoDefaultBranch": {
+                      "type": "string",
+                      "description": "Branch padrão do repositório."
+                    },
+                    "hasReadme": {
+                      "type": "boolean",
+                      "description": "Se o repositório tem README."
+                    },
+                    "downloadPath": {
+                      "type": "string",
+                      "description": "Caminho de download da tag na API da Wascer."
+                    },
+                    "isActive": {
+                      "type": "boolean",
+                      "description": "Se a tag está ligada."
+                    },
+                    "blockedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "description": "Quando a Wascer bloqueou a tag. `null` se não está bloqueada."
+                    },
+                    "blockedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Motivo do bloqueio."
+                    },
+                    "likesCount": {
+                      "type": "integer",
+                      "description": "Curtidas."
+                    },
+                    "publishedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID do usuário que publicou; com chave, quem criou a chave."
+                    },
+                    "translations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "locale": {
+                            "type": "string",
+                            "description": "Idioma."
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": "Descrição."
+                          }
+                        }
+                      },
+                      "description": "Descrições gravadas."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Quando foi publicada."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Última alteração."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Corpo inválido: `title` faltando ou com mais de 160 caracteres, `type` fora da lista, `connectionId` ou `repoId` faltando, `icon` ou `translations` malformados. `INVALID_LOCALE`: Idioma fora da lista. `DUPLICATE_LOCALE`: Dois itens com o mesmo idioma. `DESCRIPTION_TOO_LONG`: Descrição com mais de 200 caracteres."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "`CONNECTION_NOT_FOUND`: A conexão não existe, foi desconectada ou é de outra agência. `REPO_NOT_ACCESSIBLE`: A conexão não enxerga esse repositório."
+          },
+          "409": {
+            "description": "`GITHUB_REAUTH_REQUIRED`: O acesso ao GitHub venceu. Conecte o GitHub de novo."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          },
+          "502": {
+            "description": "`GITHUB_UNAVAILABLE`: O GitHub não respondeu. Nada foi gravado."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Nome da tag. Até 160 caracteres."
+                  },
+                  "type": {
+                    "type": "string",
+                    "enum": [
+                      "server_tag",
+                      "server_variable",
+                      "server_client",
+                      "web_tag"
+                    ],
+                    "description": "Tipo."
+                  },
+                  "connectionId": {
+                    "type": "string",
+                    "description": "ID da conexão com o GitHub."
+                  },
+                  "repoId": {
+                    "type": "integer",
+                    "description": "ID do repositório no GitHub (de Listar os repositórios do GitHub)."
+                  },
+                  "icon": {
+                    "type": "string",
+                    "description": "Nome de um ícone Lucide. Até 64 caracteres."
+                  },
+                  "translations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "locale": {
+                          "type": "string",
+                          "enum": [
+                            "pt-BR",
+                            "en",
+                            "en-GB",
+                            "de",
+                            "hr"
+                          ],
+                          "description": "Idioma, sem repetir."
+                        },
+                        "description": {
+                          "type": "string",
+                          "description": "Descrição. Até 200 caracteres."
+                        }
+                      },
+                      "required": [
+                        "locale",
+                        "description"
+                      ]
+                    },
+                    "description": "Descrições por idioma."
+                  }
+                },
+                "required": [
+                  "title",
+                  "type",
+                  "connectionId",
+                  "repoId"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "WascerStorePartnerRoutes_list",
+        "tags": [
+          "Loja de tags da agência"
+        ],
+        "summary": "Listar as tags da agência",
+        "description": "Lista as tags da agência, da mais nova para a mais antiga, inclusive as desligadas e as bloqueadas. Tags excluídas não aparecem.\n\n- Tag bloqueada traz o motivo em `blockedReason`.\n- Esta rota não consulta o GitHub: `hasReadme` é o valor lido na publicação ou na última troca de repositório.\n- Valor desconhecido em `type` ou `status` é ignorado.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "agency-own"
+        },
+        "parameters": [
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Trecho do título, sem diferenciar maiúsculas. Até 200 caracteres.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "Filtra pelo tipo. Valores: `server_tag`, `server_variable`, `server_client`, `web_tag`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "server_tag",
+                "server_variable",
+                "server_client",
+                "web_tag"
+              ]
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "`active` (ligada e sem bloqueio), `inactive` (desligada) ou `blocked` (bloqueada pela Wascer).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "perPage",
+            "in": "query",
+            "required": false,
+            "description": "Itens por página. Padrão 20, máximo 100.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página. Padrão 1.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID da tag."
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": "Nome da tag."
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "server_tag",
+                              "server_variable",
+                              "server_client",
+                              "web_tag"
+                            ],
+                            "description": "Tipo."
+                          },
+                          "icon": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Ícone."
+                          },
+                          "repoFullName": {
+                            "type": "string",
+                            "description": "Repositório, no formato `owner/repo`."
+                          },
+                          "repoUrl": {
+                            "type": "string",
+                            "description": "Página do repositório no GitHub."
+                          },
+                          "hasReadme": {
+                            "type": "boolean",
+                            "description": "Se o repositório tinha README na última leitura."
+                          },
+                          "isActive": {
+                            "type": "boolean",
+                            "description": "Se a tag está ligada."
+                          },
+                          "blockedAt": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "format": "date-time",
+                            "description": "Quando a Wascer bloqueou a tag. `null` se não está bloqueada."
+                          },
+                          "blockedReason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Motivo do bloqueio."
+                          },
+                          "likesCount": {
+                            "type": "integer",
+                            "description": "Curtidas."
+                          },
+                          "translations": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "locale": {
+                                  "type": "string",
+                                  "description": "Idioma."
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "description": "Descrição."
+                                }
+                              }
+                            },
+                            "description": "Descrições por idioma."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Quando foi publicada."
+                          }
+                        }
+                      },
+                      "description": "Tags da página."
+                    },
+                    "page": {
+                      "type": "integer",
+                      "description": "Página atual."
+                    },
+                    "perPage": {
+                      "type": "integer",
+                      "description": "Itens por página."
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Total de tags no filtro."
+                    },
+                    "totalPages": {
+                      "type": "integer",
+                      "description": "Total de páginas."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/partners/me/store/tags/{id}": {
+      "patch": {
+        "operationId": "WascerStorePartnerRoutes_update",
+        "tags": [
+          "Loja de tags da agência"
+        ],
+        "summary": "Editar uma tag",
+        "description": "Altera a tag, liga ou desliga, ou troca o repositório. Sem o campo, nada muda.\n\n- Precisa de pelo menos um campo que mude algo. `title` vazio é ignorado.\n- `connectionId` e `repoId` vão juntos. A troca lê de novo no GitHub o nome, a branch padrão e o README.\n- Tag bloqueada não troca de repositório. Ligar com `isActive` não tira o bloqueio da Wascer.\n- `translations` grava por idioma: cada idioma enviado é criado ou substituído, `description: null` apaga aquele idioma e os outros ficam como estão.\n- A resposta tem formato diferente da de Publicar uma tag: os dados do repositório vêm dentro de `origin`.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "agency-own"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID da tag.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID da tag."
+                    },
+                    "title": {
+                      "type": "string",
+                      "description": "Nome da tag."
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "server_tag",
+                        "server_variable",
+                        "server_client",
+                        "web_tag"
+                      ],
+                      "description": "Tipo."
+                    },
+                    "icon": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Ícone."
+                    },
+                    "origin": {
+                      "type": "object",
+                      "description": "Repositório de onde a tag é baixada.",
+                      "properties": {
+                        "providerConnectionId": {
+                          "type": "string",
+                          "format": "uuid",
+                          "description": "ID da conexão com o GitHub."
+                        },
+                        "repoId": {
+                          "type": "integer",
+                          "description": "ID do repositório no GitHub."
+                        },
+                        "repoFullName": {
+                          "type": "string",
+                          "description": "Repositório, no formato `owner/repo`."
+                        },
+                        "repoDefaultBranch": {
+                          "type": "string",
+                          "description": "Branch padrão."
+                        },
+                        "hasReadme": {
+                          "type": "boolean",
+                          "description": "Se o repositório tinha README na última leitura."
+                        },
+                        "repoCheckedAt": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "format": "date-time",
+                          "description": "Quando o repositório foi lido no GitHub."
+                        }
+                      }
+                    },
+                    "publishedBy": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID do usuário que publicou. Não muda na edição."
+                    },
+                    "likesCount": {
+                      "type": "integer",
+                      "description": "Curtidas."
+                    },
+                    "isActive": {
+                      "type": "boolean",
+                      "description": "Se a tag está ligada."
+                    },
+                    "blockedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "description": "Quando a Wascer bloqueou a tag. `null` se não está bloqueada."
+                    },
+                    "blockedBy": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "uuid",
+                      "description": "Quem bloqueou."
+                    },
+                    "blockedReason": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Motivo do bloqueio."
+                    },
+                    "translations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "locale": {
+                            "type": "string",
+                            "description": "Idioma."
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": "Descrição."
+                          }
+                        }
+                      },
+                      "description": "Descrições por idioma, já com a mudança."
+                    },
+                    "publisherType": {
+                      "type": "string",
+                      "description": "Sempre `partner` nesta rota."
+                    },
+                    "partnerId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID da agência."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Quando foi publicada."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Última alteração."
+                    },
+                    "deletedAt": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "format": "date-time",
+                      "description": "Sempre `null` aqui."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`title` com mais de 160 caracteres ou `icon` malformado. `NO_VALID_FIELDS`: Nenhum campo que mude algo. `REPO_CHANGE_INCOMPLETE`: Veio `connectionId` sem `repoId`, ou o contrário. `INVALID_LOCALE`: Idioma fora da lista. `DUPLICATE_LOCALE`: Dois itens com o mesmo idioma. `DESCRIPTION_TOO_LONG`: Descrição com mais de 200 caracteres."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "`TAG_NOT_FOUND`: A tag não existe, foi excluída ou é de outra agência. Também quando a `connectionId` nova não é desta agência ou foi desconectada. `REPO_NOT_ACCESSIBLE`: A conexão não enxerga o repositório novo."
+          },
+          "409": {
+            "description": "`TAG_BLOCKED`: A tag está bloqueada e não pode trocar de repositório. `GITHUB_REAUTH_REQUIRED`: O acesso ao GitHub venceu. Conecte o GitHub de novo."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          },
+          "502": {
+            "description": "`GITHUB_UNAVAILABLE`: O GitHub não respondeu. Nada foi gravado."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string",
+                    "description": "Nome novo. Até 160 caracteres."
+                  },
+                  "icon": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Nome de um ícone Lucide, até 64 caracteres. `null` tira o ícone."
+                  },
+                  "isActive": {
+                    "type": "boolean",
+                    "description": "`false` desliga a tag; `true` liga."
+                  },
+                  "connectionId": {
+                    "type": "string",
+                    "description": "Conexão do repositório novo. Só junto com `repoId`."
+                  },
+                  "repoId": {
+                    "type": "integer",
+                    "description": "ID do repositório novo no GitHub. Só junto com `connectionId`."
+                  },
+                  "translations": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "locale": {
+                          "type": "string",
+                          "enum": [
+                            "pt-BR",
+                            "en",
+                            "en-GB",
+                            "de",
+                            "hr"
+                          ],
+                          "description": "Idioma, sem repetir."
+                        },
+                        "description": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Descrição, até 200 caracteres. `null` apaga o idioma."
+                        }
+                      },
+                      "required": [
+                        "locale",
+                        "description"
+                      ]
+                    },
+                    "description": "Descrições a criar, trocar ou apagar."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "WascerStorePartnerRoutes_remove",
+        "tags": [
+          "Loja de tags da agência"
+        ],
+        "summary": "Excluir uma tag",
+        "description": "Tira a tag do catálogo e da lista da agência.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "agency-own"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID da tag.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sucesso, sem corpo."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "`TAG_NOT_FOUND`: A tag não existe, já foi excluída ou é de outra agência."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/partners/me/store/github/connections/{id}": {
+      "delete": {
+        "operationId": "ProviderConnectionsPartnerRoutes_disconnect",
+        "tags": [
+          "Loja de tags da agência"
+        ],
+        "summary": "Desconectar o GitHub",
+        "description": "Desconecta a conta do GitHub e desliga todas as tags publicadas por essa conexão. As tags ficam desligadas, não são apagadas.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "agency-own"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID da conexão.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "deactivatedTags": {
+                      "type": "integer",
+                      "description": "Quantas tags foram desligadas. Pode ser `0`."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "`CONNECTION_NOT_FOUND`: A conexão não existe, já foi desconectada ou é de outra agência."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/tickets": {
+      "get": {
+        "operationId": "TicketsController_listTickets",
+        "tags": [
+          "Suporte"
+        ],
+        "summary": "Listar tickets",
+        "description": "Lista os tickets da conta, do atualizado mais recentemente para o mais antigo.\n\n- Situações: `Syncing` (gravado, ainda indo para o suporte), `SyncFailed` (não chegou ao suporte), `Open` (aberto), `Answered` (o suporte respondeu), `Customer-Reply` (a conta respondeu e espera o suporte) e `Closed` (fechado).",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Filtra pela situação. Sem o parâmetro ou com `all`, traz todos. Valores: `Syncing`, `SyncFailed`, `Open`, `Answered`, `Customer-Reply`, `Closed`, `all`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Syncing",
+                "SyncFailed",
+                "Open",
+                "Answered",
+                "Customer-Reply",
+                "Closed",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Itens por página. Padrão 25.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página. Padrão 1.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tickets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do ticket."
+                          },
+                          "userId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do dono da conta."
+                          },
+                          "requesterEmail": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "E-mail de quem abriu."
+                          },
+                          "requesterName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Nome de quem abriu."
+                          },
+                          "subject": {
+                            "type": "string",
+                            "description": "Assunto."
+                          },
+                          "message": {
+                            "type": "string",
+                            "description": "Texto da abertura."
+                          },
+                          "priority": {
+                            "type": "string",
+                            "description": "Prioridade."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "Syncing",
+                              "SyncFailed",
+                              "Open",
+                              "Answered",
+                              "Customer-Reply",
+                              "Closed"
+                            ],
+                            "description": "Situação."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Quando foi aberto."
+                          },
+                          "updatedAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Última mudança."
+                          }
+                        }
+                      },
+                      "description": "Tickets da página."
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Total de tickets no filtro."
+                    },
+                    "page": {
+                      "type": "integer",
+                      "description": "Página atual."
+                    },
+                    "limit": {
+                      "type": "integer",
+                      "description": "Itens por página."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      },
+      "post": {
+        "operationId": "TicketsController_createTicket",
+        "tags": [
+          "Suporte"
+        ],
+        "summary": "Abrir um ticket",
+        "description": "Abre um ticket de suporte. O envio ao suporte é assíncrono: a resposta traz o ticket, em geral em `Syncing`, e ele passa a `Open` quando chega lá. Acompanhe em Ver um ticket.\n\n- Se vier `400` dizendo que o ticket não foi enviado ao suporte, ele já existe em `SyncFailed`. Procure em Listar tickets com `status=SyncFailed` antes de abrir outro.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID do ticket."
+                    },
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID do dono da conta."
+                    },
+                    "requesterEmail": {
+                      "type": "string",
+                      "description": "E-mail do dono da conta."
+                    },
+                    "requesterName": {
+                      "type": "string",
+                      "description": "Nome do dono da conta."
+                    },
+                    "subject": {
+                      "type": "string",
+                      "description": "Assunto."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Texto da abertura."
+                    },
+                    "priority": {
+                      "type": "string",
+                      "description": "Prioridade. Pela API, sempre `Medium`."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Situação: `Syncing`, ou `Open` quando o ticket não depende de envio."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Quando foi aberto."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Última mudança."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`subject` ou `message` vazio. O ticket foi gravado, mas não chegou ao suporte. Ele fica em `SyncFailed`."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "subject": {
+                    "type": "string",
+                    "description": "Assunto."
+                  },
+                  "message": {
+                    "type": "string",
+                    "description": "Texto do pedido."
+                  }
+                },
+                "required": [
+                  "subject",
+                  "message"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tickets/{ticketId}": {
+      "get": {
+        "operationId": "TicketsController_getTicket",
+        "tags": [
+          "Suporte"
+        ],
+        "summary": "Ver um ticket",
+        "description": "Traz o ticket com a conversa, os anexos e a referência no sistema de suporte.\n\n- `providers` vem vazio enquanto o ticket está em `Syncing` ou `SyncFailed`.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "ticketId",
+            "in": "path",
+            "required": true,
+            "description": "ID do ticket.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID do ticket."
+                    },
+                    "userId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID do dono da conta."
+                    },
+                    "requesterEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "E-mail de quem abriu."
+                    },
+                    "requesterName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Nome de quem abriu."
+                    },
+                    "subject": {
+                      "type": "string",
+                      "description": "Assunto."
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Texto da abertura."
+                    },
+                    "priority": {
+                      "type": "string",
+                      "description": "Prioridade."
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "Syncing",
+                        "SyncFailed",
+                        "Open",
+                        "Answered",
+                        "Customer-Reply",
+                        "Closed"
+                      ],
+                      "description": "Situação."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Quando foi aberto."
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Última mudança."
+                    },
+                    "comments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID da resposta."
+                          },
+                          "ticketId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do ticket."
+                          },
+                          "body": {
+                            "type": "string",
+                            "description": "Texto."
+                          },
+                          "isAgent": {
+                            "type": "boolean",
+                            "description": "`true` se veio do suporte; `false` se veio da conta."
+                          },
+                          "authorName": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Nome de quem escreveu."
+                          },
+                          "authorEmail": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "E-mail de quem escreveu."
+                          },
+                          "source": {
+                            "type": "string",
+                            "description": "De onde veio. `wascer` quando saiu da conta (painel ou API)."
+                          },
+                          "externalId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "ID da resposta no sistema de suporte."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Quando foi escrita."
+                          },
+                          "attachments": {
+                            "type": "array",
+                            "items": {},
+                            "description": "Anexos da resposta, no mesmo formato de `attachments`."
+                          }
+                        }
+                      },
+                      "description": "Respostas, da mais antiga para a mais nova."
+                    },
+                    "attachments": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do anexo."
+                          },
+                          "externalFileId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "ID do arquivo no serviço de arquivos."
+                          },
+                          "fileName": {
+                            "type": "string",
+                            "description": "Nome do arquivo."
+                          },
+                          "downloadUrl": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Endereço para baixar."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Quando foi anexado."
+                          }
+                        }
+                      },
+                      "description": "Anexos da abertura."
+                    },
+                    "providers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID da referência."
+                          },
+                          "ticketId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do ticket."
+                          },
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "zendesk",
+                              "whmcs",
+                              "chatwoot"
+                            ],
+                            "description": "Sistema de suporte."
+                          },
+                          "externalId": {
+                            "type": "string",
+                            "description": "ID do ticket no sistema de suporte."
+                          },
+                          "externalRef": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Referência legível no sistema de suporte."
+                          }
+                        }
+                      },
+                      "description": "Onde o ticket está no sistema de suporte. A referência atual vem primeiro."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O ticket não existe ou é de outra conta."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/tickets/{ticketId}/comments": {
+      "post": {
+        "operationId": "TicketsController_addComment",
+        "tags": [
+          "Suporte"
+        ],
+        "summary": "Responder um ticket",
+        "description": "Manda uma resposta da conta no ticket. A resposta segue para o suporte, e o ticket passa a `Customer-Reply`; em `Syncing` ou `SyncFailed`, a situação não muda.\n\n- Ticket `Closed` não aceita resposta. Abra outro.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "ticketId",
+            "in": "path",
+            "required": true,
+            "description": "ID do ticket.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID da resposta."
+                    },
+                    "ticketId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID do ticket."
+                    },
+                    "body": {
+                      "type": "string",
+                      "description": "Texto."
+                    },
+                    "isAgent": {
+                      "type": "boolean",
+                      "description": "Sempre `false`: a resposta é da conta."
+                    },
+                    "authorName": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "Nome do dono da conta."
+                    },
+                    "authorEmail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "E-mail do dono da conta."
+                    },
+                    "source": {
+                      "type": "string",
+                      "description": "Sempre `wascer`."
+                    },
+                    "externalId": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "ID no sistema de suporte. `null` nesta resposta."
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "description": "Quando foi gravada."
+                    },
+                    "attachments": {
+                      "type": "array",
+                      "items": {},
+                      "description": "Lista vazia nesta resposta."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`message` vazio. O ticket não existe ou é de outra conta. O ticket está `Closed`."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "description": "Texto da resposta."
+                  }
+                },
+                "required": [
+                  "message"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/advisory/workspace-audit-logs": {
+      "get": {
+        "operationId": "ListWorkspaceAuditLogsController_execute",
+        "tags": [
+          "Suporte"
+        ],
+        "summary": "Ver o registro de atividade",
+        "description": "Lista as alterações feitas na conta, da mais recente para a mais antiga, com quem fez e por qual acesso. Entram as escritas (`POST`, `PUT`, `PATCH`, `DELETE`) que deram certo feitas pela chave de conta, por membros da conta ou por uma agência. Leituras não entram.\n\n- Com chave de agência, `actorUserId` é quem criou a chave, e `details.apiKey` identifica a chave usada.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "startDate",
+            "in": "query",
+            "required": false,
+            "description": "Início do período, em ISO 8601, como `2026-12-01T00:00:00Z`.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "endDate",
+            "in": "query",
+            "required": false,
+            "description": "Fim do período, em ISO 8601.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "accessType",
+            "in": "query",
+            "required": false,
+            "description": "Tipo de acesso: `owner` (o dono, inclusive pela chave de conta), `member` (membro da conta) ou `advisor` (agência).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "method",
+            "in": "query",
+            "required": false,
+            "description": "Método HTTP. Valores: `POST`, `PUT`, `PATCH`, `DELETE`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "POST",
+                "PUT",
+                "PATCH",
+                "DELETE"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "Itens por página. Padrão 20.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página. Padrão 1.",
+            "schema": {
+              "type": "number"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do registro."
+                          },
+                          "actorUserId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do usuário que fez a alteração."
+                          },
+                          "targetUserId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "description": "ID do dono da conta."
+                          },
+                          "accessType": {
+                            "type": "string",
+                            "enum": [
+                              "owner",
+                              "member",
+                              "advisor",
+                              "none"
+                            ],
+                            "description": "Tipo de acesso."
+                          },
+                          "action": {
+                            "type": "string",
+                            "description": "Método e caminho, como `POST /createContainer`."
+                          },
+                          "method": {
+                            "type": "string",
+                            "description": "Método HTTP."
+                          },
+                          "path": {
+                            "type": "string",
+                            "description": "Caminho chamado."
+                          },
+                          "details": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "description": "Mais contexto: o status HTTP (`httpStatus`), os e-mails envolvidos e, quando houve, a agência (`advisorContext`) e a chave (`apiKey`)."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "Quando aconteceu."
+                          }
+                        }
+                      },
+                      "description": "Registros da página."
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "description": "Paginação.",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "description": "Página atual."
+                        },
+                        "limit": {
+                          "type": "integer",
+                          "description": "Itens por página."
+                        },
+                        "total": {
+                          "type": "integer",
+                          "description": "Total de registros no filtro."
+                        },
+                        "totalPages": {
+                          "type": "integer",
+                          "description": "Total de páginas."
+                        },
+                        "hasNextPage": {
+                          "type": "boolean",
+                          "description": "Se existe página depois desta."
+                        },
+                        "hasPrevPage": {
+                          "type": "boolean",
+                          "description": "Se existe página antes desta."
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/user": {
+      "get": {
+        "operationId": "UserController_getUser",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Ver os dados da conta",
+        "description": "Traz o cadastro da conta, o plano e a configuração dos alertas de uso, com os e-mails e telefones que recebem os avisos.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID da conta.",
+                      "format": "uuid"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "E-mail de login."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome."
+                    },
+                    "externalId": {
+                      "type": "integer",
+                      "description": "ID de cliente no sistema de cobrança. Pode vir `null`."
+                    },
+                    "autoUpgrade": {
+                      "type": "boolean",
+                      "description": "Se o upgrade automático de plano está ligado."
+                    },
+                    "isEnterprise": {
+                      "type": "boolean",
+                      "description": "Se a conta tem plano enterprise."
+                    },
+                    "notificationSettings": {
+                      "type": "object",
+                      "properties": {
+                        "usageThresholds": {
+                          "type": "array",
+                          "items": {
+                            "type": "integer",
+                            "enum": [
+                              70,
+                              85,
+                              95,
+                              100
+                            ]
+                          },
+                          "description": "Alertas ligados. Veja `PUT /user/notifications`."
+                        },
+                        "emailNotifications": {
+                          "type": "boolean",
+                          "description": "Se os avisos de 50% e 90% saem por e-mail."
+                        },
+                        "smsNotifications": {
+                          "type": "boolean",
+                          "description": "Preferência de SMS. Hoje nenhum alerta sai por SMS."
+                        },
+                        "wppNotifications": {
+                          "type": "boolean",
+                          "description": "Se o aviso de 100% também sai por WhatsApp."
+                        },
+                        "emails": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "email": {
+                                "type": "string",
+                                "description": "E-mail."
+                              }
+                            }
+                          },
+                          "description": "E-mails de alerta."
+                        },
+                        "phones": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "phoneNumber": {
+                                "type": "string",
+                                "description": "Número sem o código do país."
+                              },
+                              "countryCode": {
+                                "type": "string",
+                                "description": "Código do país, como `+55`."
+                              },
+                              "fullPhoneNumber": {
+                                "type": "string",
+                                "description": "Número completo, como `+5511987654321`."
+                              }
+                            }
+                          },
+                          "description": "Telefones de alerta."
+                        }
+                      },
+                      "description": "Alertas de uso."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "operationId": "UserMeRoutes_get",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Ver a identidade da conta",
+        "description": "Traz quem é a conta e, se ela faz parte da equipe de uma agência, o vínculo com a agência. Chave de agência recebe `403`.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID da conta.",
+                      "format": "uuid"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "E-mail de login."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome."
+                    },
+                    "externalId": {
+                      "type": "integer",
+                      "description": "ID de cliente no sistema de cobrança. `null` enquanto não existir."
+                    },
+                    "affiliateId": {
+                      "type": "integer",
+                      "description": "ID de afiliado da própria conta no programa de indicação. Pode vir `null`."
+                    },
+                    "agency": {
+                      "type": "object",
+                      "properties": {
+                        "partnerId": {
+                          "type": "string",
+                          "description": "ID da agência.",
+                          "format": "uuid"
+                        },
+                        "teamId": {
+                          "type": "string",
+                          "description": "ID da equipe da agência.",
+                          "format": "uuid"
+                        },
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "admin",
+                            "member"
+                          ],
+                          "description": "Papel na equipe da agência."
+                        },
+                        "affiliateId": {
+                          "type": "integer",
+                          "description": "ID de afiliado da agência. Só vem para `owner`; nos outros papéis, `null`."
+                        }
+                      },
+                      "description": "Vínculo com uma agência. `null` quando a conta não é de nenhuma equipe de agência."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "name",
+                    "externalId",
+                    "affiliateId",
+                    "agency"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`ME_USER_NOT_FOUND`: A conta não existe mais. Também: chave ausente, inválida, revogada ou vencida."
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/user/notifications": {
+      "put": {
+        "operationId": "UserController_updateNotifications",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Configurar alertas de uso",
+        "description": "Liga e desliga os avisos de consumo do limite de requisições do mês. Os avisos saem em 50%, 90% e 100% do limite e vão para os e-mails de alerta.\n\n- Cada campo é independente: sem o campo, nada muda.\n- O aviso de 100% sai sempre que o upgrade automático está desligado, mesmo com `emailNotifications` em `false`. Com o upgrade automático ligado, quem avisa é o e-mail do próprio upgrade.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "usageThresholds": {
+                      "type": "array",
+                      "items": {
+                        "type": "integer",
+                        "enum": [
+                          70,
+                          85,
+                          95,
+                          100
+                        ]
+                      },
+                      "description": "Alertas ligados: a lista enviada ou, sem o campo, a que já estava."
+                    },
+                    "emailNotifications": {
+                      "type": "boolean",
+                      "description": "Se os avisos de 50% e 90% saem por e-mail."
+                    },
+                    "smsNotifications": {
+                      "type": "boolean",
+                      "description": "Preferência de SMS."
+                    },
+                    "wppNotifications": {
+                      "type": "boolean",
+                      "description": "Se o aviso de 100% também sai por WhatsApp."
+                    },
+                    "emails": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "email": {
+                            "type": "string",
+                            "description": "E-mail."
+                          }
+                        }
+                      },
+                      "description": "E-mails de alerta."
+                    },
+                    "phones": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "phoneNumber": {
+                            "type": "string",
+                            "description": "Número sem o código do país."
+                          },
+                          "countryCode": {
+                            "type": "string",
+                            "description": "Código do país, como `+55`."
+                          },
+                          "fullPhoneNumber": {
+                            "type": "string",
+                            "description": "Número completo, como `+5511987654321`."
+                          }
+                        }
+                      },
+                      "description": "Telefones de alerta."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "usageThresholds": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "enum": [
+                        70,
+                        85,
+                        95,
+                        100
+                      ]
+                    },
+                    "description": "Lista completa dos alertas ligados; substitui a anterior. `70` liga o aviso de 50% e `85`, o de 90%. `95` e `100` não mudam nada hoje."
+                  },
+                  "emailNotifications": {
+                    "type": "boolean",
+                    "description": "Liga os avisos de 50% e 90% por e-mail."
+                  },
+                  "wppNotifications": {
+                    "type": "boolean",
+                    "description": "Manda também o aviso de 100% por WhatsApp, para os telefones de alerta."
+                  },
+                  "smsNotifications": {
+                    "type": "boolean",
+                    "description": "Preferência de SMS. Hoje nenhum alerta sai por SMS."
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/email": {
+      "post": {
+        "operationId": "UserController_addEmail",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Adicionar e-mail de alerta",
+        "description": "Inclui um e-mail na lista que recebe os avisos de uso. Ele passa a receber a partir do próximo aviso.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "email": {
+                      "type": "string",
+                      "description": "E-mail incluído."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O e-mail já está na lista."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "description": "E-mail que vai receber os avisos."
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "UserController_removeEmail",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Remover e-mail de alerta",
+        "description": "Tira o e-mail da lista de avisos. O e-mail vai no corpo.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sucesso, sem corpo."
+          },
+          "400": {
+            "description": "Faltou `email`, ou o e-mail não está na lista."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "description": "E-mail a remover, igual ao que está na lista."
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/phone": {
+      "post": {
+        "operationId": "UserController_addPhone",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Adicionar telefone de alerta",
+        "description": "Inclui um telefone na lista de avisos. Ele recebe o aviso de 100% por WhatsApp quando `wppNotifications` está ligado em `PUT /user/notifications`.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "phoneNumber": {
+                      "type": "string",
+                      "description": "Número sem o código do país."
+                    },
+                    "countryCode": {
+                      "type": "string",
+                      "description": "Código do país."
+                    },
+                    "fullPhoneNumber": {
+                      "type": "string",
+                      "description": "Número completo, usado para remover."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O número já está na lista."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "phoneNumber": {
+                    "type": "string",
+                    "description": "Número com DDD, só dígitos e sem o código do país, como `11987654321`."
+                  },
+                  "countryCode": {
+                    "type": "string",
+                    "description": "Código do país com `+`.",
+                    "default": "+55"
+                  }
+                },
+                "required": [
+                  "phoneNumber"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "UserController_removePhone",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Remover telefone de alerta",
+        "description": "Tira o telefone da lista de avisos. O número vai no corpo.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sucesso, sem corpo."
+          },
+          "400": {
+            "description": "Faltou `fullPhoneNumber`, ou o número não está na lista."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullPhoneNumber": {
+                    "type": "string",
+                    "description": "Número completo, com o código do país, como `+5511987654321` (o `fullPhoneNumber` da lista)."
+                  }
+                },
+                "required": [
+                  "fullPhoneNumber"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/workspaces/members": {
+      "get": {
+        "operationId": "WorkspaceMembersController_listMembers",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Listar pessoas com acesso",
+        "description": "Lista as pessoas convidadas que têm acesso à conta, com o papel de cada uma, e a agência que opera a conta, se houver. O dono não entra na lista.\n\n- `member` opera os containers e lê o faturamento; `admin` também mexe no faturamento e gerencia pessoas.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "members": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID da pessoa, usado para trocar o papel e remover.",
+                            "format": "uuid"
+                          },
+                          "email": {
+                            "type": "string",
+                            "description": "E-mail."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nome."
+                          },
+                          "externalId": {
+                            "type": "integer",
+                            "description": "ID de cliente no sistema de cobrança. Pode vir `null`."
+                          },
+                          "joinedAt": {
+                            "type": "string",
+                            "description": "Quando ganhou acesso.",
+                            "format": "date-time"
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "admin",
+                              "member"
+                            ],
+                            "description": "Papel na conta."
+                          }
+                        }
+                      },
+                      "description": "Pessoas com acesso, da que entrou por último para a primeira."
+                    },
+                    "total": {
+                      "type": "integer",
+                      "description": "Total de pessoas."
+                    },
+                    "agency": {
+                      "type": "object",
+                      "properties": {
+                        "teamId": {
+                          "type": "string",
+                          "description": "ID da equipe da agência.",
+                          "format": "uuid"
+                        },
+                        "name": {
+                          "type": "string",
+                          "description": "Nome da agência."
+                        }
+                      },
+                      "description": "Agência que opera a conta. `null` quando não há."
+                    },
+                    "viewer": {
+                      "type": "object",
+                      "properties": {
+                        "role": {
+                          "type": "string",
+                          "enum": [
+                            "owner",
+                            "admin"
+                          ],
+                          "description": "`owner` com chave de conta; `admin` com chave de agência."
+                        },
+                        "viaAgency": {
+                          "type": "boolean",
+                          "description": "`true` com chave de agência."
+                        }
+                      },
+                      "description": "Como a chave vê a conta."
+                    }
+                  },
+                  "required": [
+                    "members",
+                    "total",
+                    "agency",
+                    "viewer"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/user/workspaces/{memberId}/role": {
+      "patch": {
+        "operationId": "WorkspaceMembersController_changeMemberRole",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Trocar o papel de uma pessoa",
+        "description": "Troca uma pessoa convidada entre `admin` e `member`. Convites pendentes para essa pessoa nesta conta são cancelados.\n\n- Por chave, só dá para passar alguém para `member`. Dar o papel `admin` é só pelo painel.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "description": "ID da pessoa (o `id` de GET /user/workspaces/members).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID da pessoa."
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "admin",
+                        "member"
+                      ],
+                      "description": "Papel depois da troca."
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "role"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`role` ausente ou diferente de `admin` e `member`."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "description": "`API_KEY_ROLE_FORBIDDEN`: `role` é `admin`; chave não dá esse papel. Também: `insufficient_scope` (chave sem a permissão do método), cliente fora da carteira."
+          },
+          "404": {
+            "description": "A pessoa não tem acesso a esta conta."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "member"
+                    ],
+                    "description": "Papel novo. Por chave, só `member`."
+                  }
+                },
+                "required": [
+                  "role"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/user/workspaces/{memberId}": {
+      "delete": {
+        "operationId": "WorkspaceMembersController_removeMember",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Remover o acesso de uma pessoa",
+        "description": "Tira o acesso da pessoa à conta na hora. Convites pendentes para ela nesta conta são cancelados, e ela recebe um aviso no painel.\n\n- O dono não pode ser removido. A agência não sai por aqui.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "memberId",
+            "in": "path",
+            "required": true,
+            "description": "ID da pessoa.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "removed": {
+                      "type": "boolean",
+                      "description": "Sempre `true` quando deu certo."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Tentou remover o dono da conta."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "A pessoa não tem acesso a esta conta."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/user/invites": {
+      "post": {
+        "operationId": "InvitationsController_create",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Convidar uma pessoa",
+        "description": "Convida um e-mail para ter acesso à conta, com um papel. A pessoa recebe o convite por e-mail e aceita no painel. O convite vale 48 horas.\n\n- Quem já tem acesso não recebe convite novo: troque o papel em `PATCH /user/workspaces/{memberId}/role`.\n- Um convite pendente vencido para o mesmo e-mail é cancelado e substituído.\n- Por chave, o convite é sempre `member`. Convidar com o papel `admin` é só pelo painel.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID do convite.",
+                      "format": "uuid"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "E-mail convidado, em minúsculas."
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "admin",
+                        "member"
+                      ],
+                      "description": "Papel ao aceitar: `member`."
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "description": "Quando o convite vence.",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email",
+                    "role",
+                    "expiresAt"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Faltou `email`, `role` inválido, ou o e-mail é o do dono da conta."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "description": "`API_KEY_ROLE_FORBIDDEN`: `role` é `admin`; chave não dá esse papel. Também: `insufficient_scope` (chave sem a permissão do método), cliente fora da carteira."
+          },
+          "409": {
+            "description": "A pessoa já tem acesso, ou já há um convite pendente para este e-mail."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "description": "E-mail de quem vai ser convidado."
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "admin",
+                      "member"
+                    ],
+                    "default": "member",
+                    "description": "Papel ao aceitar. Por chave, só `member`, que é o padrão."
+                  }
+                },
+                "required": [
+                  "email"
+                ]
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "InvitationsController_list",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Listar convites de pessoas",
+        "description": "Lista os convites da conta, do mais recente para o mais antigo. Convites cancelados não aparecem.\n\n- A resposta traz o token de cada convite: trate como segredo.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "invitations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID do convite.",
+                            "format": "uuid"
+                          },
+                          "email": {
+                            "type": "string",
+                            "description": "E-mail convidado."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "pending",
+                              "accepted",
+                              "expired"
+                            ],
+                            "description": "Situação. Um `pending` com `expiresAt` no passado já venceu."
+                          },
+                          "role": {
+                            "type": "string",
+                            "enum": [
+                              "admin",
+                              "member"
+                            ],
+                            "description": "Papel ao aceitar."
+                          },
+                          "token": {
+                            "type": "string",
+                            "description": "Token do link de aceite enviado por e-mail."
+                          },
+                          "expiresAt": {
+                            "type": "string",
+                            "description": "Quando vence.",
+                            "format": "date-time"
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "description": "Quando foi criado.",
+                            "format": "date-time"
+                          }
+                        }
+                      },
+                      "description": "Convites."
+                    }
+                  },
+                  "required": [
+                    "invitations"
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/user/invites/{id}/resend": {
+      "post": {
+        "operationId": "InvitationsController_resend",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Reenviar convite de pessoa",
+        "description": "Renova a validade do convite por mais 48 horas e manda o e-mail de novo, com o mesmo link. Só vale para convite `pending`; um convite `expired` não volta: crie outro.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID do convite (de GET /user/invites).",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID do convite.",
+                      "format": "uuid"
+                    },
+                    "email": {
+                      "type": "string",
+                      "description": "E-mail convidado."
+                    },
+                    "expiresAt": {
+                      "type": "string",
+                      "description": "Nova data de vencimento.",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "Convite não encontrado."
+          },
+          "409": {
+            "description": "O convite não está mais `pending`."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/user/invites/{id}": {
+      "delete": {
+        "operationId": "InvitationsController_revoke",
+        "tags": [
+          "Conta e pessoas"
+        ],
+        "summary": "Cancelar convite de pessoa",
+        "description": "Cancela o convite e o link deixa de funcionar. Se o convite já tinha sido aceito, a pessoa também perde o acesso à conta.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "agency",
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID do convite.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID do convite.",
+                      "format": "uuid"
+                    },
+                    "revoked": {
+                      "type": "boolean",
+                      "description": "Sempre `true` quando deu certo."
+                    },
+                    "accessRevoked": {
+                      "type": "boolean",
+                      "description": "`true` quando o convite já estava aceito e o acesso da pessoa foi cortado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "Convite não encontrado."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/store/tags": {
+      "get": {
+        "operationId": "WascerStorePublicRoutes_list",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Listar o catálogo de tags",
+        "description": "Lista as tags visíveis do catálogo: ativas, não bloqueadas e não excluídas, da Wascer e das agências juntas.\n\n- Valor inválido em `type`, `publisher`, `sortBy` ou `locale` não dá erro: o filtro é ignorado ou cai no padrão.\n- Com chave de agência, o `likedByMe` é do cliente do `x-workspace`.\n- Página depois da última volta vazia e com `total: 0`.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página, a partir de 1. Padrão: 1.",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "perPage",
+            "in": "query",
+            "required": false,
+            "description": "Itens por página. Padrão: 20. Máximo: 100.",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "search",
+            "in": "query",
+            "required": false,
+            "description": "Trecho do título, sem diferenciar maiúsculas. Até 200 caracteres.",
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "description": "Tipo da tag.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "server_tag",
+                "server_variable",
+                "server_client",
+                "web_tag"
+              ]
+            }
+          },
+          {
+            "name": "publisher",
+            "in": "query",
+            "required": false,
+            "description": "Quem publicou: `official` (Wascer) ou `partner` (agência).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "official",
+                "partner"
+              ]
+            }
+          },
+          {
+            "name": "partnerId",
+            "in": "query",
+            "required": false,
+            "description": "Só as tags desta agência.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sortBy",
+            "in": "query",
+            "required": false,
+            "description": "Ordem: `recent` (mais novas primeiro) ou `likes` (mais curtidas primeiro).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "recent",
+                "likes"
+              ],
+              "default": "recent"
+            }
+          },
+          {
+            "name": "locale",
+            "in": "query",
+            "required": false,
+            "description": "Idioma da descrição.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pt-BR",
+                "en",
+                "en-GB",
+                "de",
+                "hr"
+              ],
+              "default": "pt-BR"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID da tag.",
+                            "format": "uuid"
+                          },
+                          "title": {
+                            "type": "string",
+                            "description": "Título."
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "Tipo da tag.",
+                            "enum": [
+                              "server_tag",
+                              "server_variable",
+                              "server_client",
+                              "web_tag"
+                            ]
+                          },
+                          "category": {
+                            "type": "string",
+                            "description": "Categoria derivada do tipo.",
+                            "enum": [
+                              "tag",
+                              "variable",
+                              "client",
+                              "web_tag"
+                            ]
+                          },
+                          "icon": {
+                            "type": "string",
+                            "description": "Nome do ícone. Pode vir `null`."
+                          },
+                          "repoFullName": {
+                            "type": "string",
+                            "description": "Repositório no GitHub, como `dono/repo`."
+                          },
+                          "repoUrl": {
+                            "type": "string",
+                            "description": "Endereço do repositório no GitHub."
+                          },
+                          "downloadPath": {
+                            "type": "string",
+                            "description": "Caminho do zip na API da Wascer: `/store/tags/{id}/download`."
+                          },
+                          "hasDocs": {
+                            "type": "boolean",
+                            "description": "Se o repositório tem README."
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": "Descrição no idioma pedido; sem ela, em `pt-BR`. `null` se não houver nenhuma."
+                          },
+                          "descriptionLocale": {
+                            "type": "string",
+                            "description": "Idioma da descrição que veio. `null` sem descrição."
+                          },
+                          "requestedLocale": {
+                            "type": "string",
+                            "description": "Idioma pedido.",
+                            "enum": [
+                              "pt-BR",
+                              "en",
+                              "en-GB",
+                              "de",
+                              "hr"
+                            ]
+                          },
+                          "publisherType": {
+                            "type": "string",
+                            "description": "`official` (Wascer) ou `partner` (agência).",
+                            "enum": [
+                              "official",
+                              "partner"
+                            ]
+                          },
+                          "partner": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "ID da agência."
+                              },
+                              "name": {
+                                "type": "string",
+                                "description": "Razão social da agência. Pode vir `null`."
+                              }
+                            },
+                            "description": "Agência que publicou. `null` nas tags da Wascer."
+                          },
+                          "likesCount": {
+                            "type": "number",
+                            "description": "Total de curtidas."
+                          },
+                          "likedByMe": {
+                            "type": "boolean",
+                            "description": "Se a conta da chave curtiu."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "description": "Quando foi publicada.",
+                            "format": "date-time"
+                          }
+                        }
+                      },
+                      "description": "As tags da página."
+                    },
+                    "page": {
+                      "type": "number",
+                      "description": "Página atual."
+                    },
+                    "perPage": {
+                      "type": "number",
+                      "description": "Itens por página."
+                    },
+                    "total": {
+                      "type": "number",
+                      "description": "Total de tags com estes filtros."
+                    },
+                    "totalPages": {
+                      "type": "number",
+                      "description": "Total de páginas. `0` quando não há tags."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/store/tags/{id}/like": {
+      "post": {
+        "operationId": "WascerStorePublicRoutes_like",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Curtir uma tag",
+        "description": "Registra a curtida da conta na tag e devolve a contagem já atualizada. Curtir de novo não dá erro: devolve o estado atual.\n\n- Com chave de agência, a curtida fica no nome do cliente do `x-workspace`.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID da tag (o `id` do catálogo).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "liked": {
+                      "type": "boolean",
+                      "description": "Sempre `true`."
+                    },
+                    "likesCount": {
+                      "type": "number",
+                      "description": "Total de curtidas da tag."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` não é um UUID."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "`TAG_NOT_FOUND`: A tag não existe, está inativa, bloqueada ou excluída."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "WascerStorePublicRoutes_unlike",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Descurtir uma tag",
+        "description": "Tira a curtida da conta e devolve a contagem já atualizada. Sem curtida antes, nada muda e a resposta é a mesma.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID da tag.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "liked": {
+                      "type": "boolean",
+                      "description": "Sempre `false`."
+                    },
+                    "likesCount": {
+                      "type": "number",
+                      "description": "Total de curtidas da tag."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` não é um UUID."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "`TAG_NOT_FOUND`: A tag não existe, está inativa, bloqueada ou excluída."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/store/tags/{id}/readme": {
+      "get": {
+        "operationId": "WascerStorePublicRoutes_readme",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Ler o README de uma tag",
+        "description": "Traz o README do repositório da tag, lido na hora no GitHub. O conteúdo vem em markdown, em texto UTF-8, sem converter para HTML.\n\n- Use quando `hasDocs` for `true`. Tag sem README responde `404` com `README_NOT_FOUND`.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID da tag.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "content": {
+                      "type": "string",
+                      "description": "Conteúdo do README, em markdown."
+                    },
+                    "path": {
+                      "type": "string",
+                      "description": "Caminho do arquivo no repositório, como `README.md`."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`id` não é um UUID."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "404": {
+            "description": "`TAG_NOT_FOUND`: A tag não existe, está inativa, bloqueada ou excluída. `README_NOT_FOUND`: A tag existe, mas o repositório não tem README ou não pode ser lido."
+          },
+          "409": {
+            "description": "`GITHUB_REAUTH_REQUIRED`: Quem publicou a tag precisa reconectar o GitHub."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          },
+          "502": {
+            "description": "`GITHUB_UNAVAILABLE`: O GitHub não respondeu. Tente de novo mais tarde."
+          }
+        }
+      }
+    },
+    "/integrations": {
+      "get": {
+        "operationId": "IntegrationsRoute_listIntegrations",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Listar integrações",
+        "description": "Lista as integrações disponíveis, em ordem de nome, e diz quais a conta já ativou.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "integrations": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID da integração.",
+                            "format": "uuid"
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Nome."
+                          },
+                          "description": {
+                            "type": "string",
+                            "description": "Descrição. Pode vir `null`."
+                          },
+                          "logoUrl": {
+                            "type": "string",
+                            "description": "Endereço do logo. Pode vir `null`."
+                          },
+                          "activated": {
+                            "type": "boolean",
+                            "description": "Se a conta já ativou a integração."
+                          },
+                          "serviceLimit": {
+                            "type": "number",
+                            "description": "Quantos serviços ativos ou em provisionamento a conta pode ter nesta integração. `null` se não ativou ou se não há limite."
+                          },
+                          "syncVariables": {
+                            "type": "boolean",
+                            "description": "Se, ao editar uma variável, o valor vai também para os outros containers do serviço que têm uma variável com o mesmo nome."
+                          }
+                        }
+                      },
+                      "description": "As integrações."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/integrations/{id}/templates": {
+      "get": {
+        "operationId": "IntegrationsRoute_listTemplates",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Listar templates da integração",
+        "description": "Traz os templates ativos da integração, separados em WEB e SERVER. Os IDs WEB são os que você escolhe em \"Criar serviço GTM\".",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID da integração.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "web": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID do template.",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string",
+                            "description": "Nome curto do template."
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "Sempre `WEB`.",
+                            "enum": [
+                              "WEB"
+                            ]
+                          },
+                          "trackedVariables": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "Nome da variável no GTM."
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "description": "Nome para exibir."
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "description": "Descrição. Só vem quando existe."
+                                }
+                              }
+                            },
+                            "description": "Variáveis que você preenche depois de criar o serviço."
+                          }
+                        }
+                      },
+                      "description": "Templates WEB."
+                    },
+                    "server": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID do template.",
+                            "format": "uuid"
+                          },
+                          "slug": {
+                            "type": "string",
+                            "description": "Nome curto do template."
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "Sempre `SERVER`.",
+                            "enum": [
+                              "SERVER"
+                            ]
+                          },
+                          "trackedVariables": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "name": {
+                                  "type": "string",
+                                  "description": "Nome da variável no GTM."
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "description": "Nome para exibir."
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "description": "Descrição. Só vem quando existe."
+                                }
+                              }
+                            },
+                            "description": "Variáveis que você preenche depois de criar o serviço."
+                          }
+                        }
+                      },
+                      "description": "Templates SERVER."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A integração não existe, está inativa ou o `id` é inválido."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/integrations/{id}/activate": {
+      "post": {
+        "operationId": "IntegrationsRoute_activateIntegration",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Ativar integração",
+        "description": "Ativa a integração na conta. O limite de serviços da integração passa a valer para a conta. Sem ativar, a conta não cria serviços nela.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID da integração.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID da ativação.",
+                      "format": "uuid"
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "description": "ID da integração.",
+                      "format": "uuid"
+                    },
+                    "integrationName": {
+                      "type": "string",
+                      "description": "Nome da integração."
+                    },
+                    "serviceLimit": {
+                      "type": "number",
+                      "description": "Limite de serviços ativos ou em provisionamento. `null` sem limite."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A integração não existe, está inativa, o `id` é inválido ou a conta já ativou."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/checkout-gtm/services": {
+      "get": {
+        "operationId": "CheckoutGtmServicesRoute_listServices",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Listar serviços GTM",
+        "description": "Lista os serviços GTM da conta, dos mais novos para os mais antigos. Sem `status`, traz só os serviços em `active`, `provisioning` e `error`.\n\n- A listagem não traz o `containerId` de cada container nem as variáveis. Para isso, use \"Ver um serviço GTM\".",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página, a partir de 1. Padrão: 1.",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "default": 1
+            }
+          },
+          {
+            "name": "perPage",
+            "in": "query",
+            "required": false,
+            "description": "Itens por página. Padrão: 10. Máximo: 100.",
+            "schema": {
+              "type": "number",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "required": false,
+            "description": "Só serviços neste status.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "provisioning",
+                "active",
+                "error",
+                "suspended",
+                "deleting",
+                "deleted"
+              ]
+            }
+          },
+          {
+            "name": "integrationId",
+            "in": "query",
+            "required": false,
+            "description": "Só serviços desta integração.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID do serviço.",
+                            "format": "uuid"
+                          },
+                          "integrationId": {
+                            "type": "string",
+                            "description": "ID da integração.",
+                            "format": "uuid"
+                          },
+                          "status": {
+                            "type": "string",
+                            "description": "Status do serviço.",
+                            "enum": [
+                              "provisioning",
+                              "active",
+                              "error",
+                              "suspended",
+                              "deleting",
+                              "deleted"
+                            ]
+                          },
+                          "containers": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "description": "ID do registro do container na Wascer.",
+                                  "format": "uuid"
+                                },
+                                "containerType": {
+                                  "type": "string",
+                                  "description": "Tipo do container.",
+                                  "enum": [
+                                    "WEB",
+                                    "SERVER"
+                                  ]
+                                },
+                                "templateSlug": {
+                                  "type": "string",
+                                  "description": "Template aplicado. Pode vir `null`."
+                                },
+                                "publicContainerId": {
+                                  "type": "string",
+                                  "description": "ID público do container no GTM, como `GTM-XXXXXXX`. `null` enquanto não foi criado."
+                                },
+                                "gtmServerUrl": {
+                                  "type": "string",
+                                  "description": "Endereço do servidor sGTM. Só no container `SERVER` de um serviço ativo; nos outros casos, `null`."
+                                }
+                              }
+                            },
+                            "description": "Containers GTM do serviço."
+                          },
+                          "provisionedAt": {
+                            "type": "string",
+                            "description": "Quando o serviço ficou pronto. `null` antes disso.",
+                            "format": "date-time"
+                          }
+                        }
+                      },
+                      "description": "Os serviços da página."
+                    },
+                    "pagination": {
+                      "type": "object",
+                      "properties": {
+                        "total": {
+                          "type": "number",
+                          "description": "Total de serviços."
+                        },
+                        "page": {
+                          "type": "number",
+                          "description": "Página atual."
+                        },
+                        "perPage": {
+                          "type": "number",
+                          "description": "Itens por página."
+                        },
+                        "totalPages": {
+                          "type": "number",
+                          "description": "Total de páginas."
+                        },
+                        "hasNextPage": {
+                          "type": "boolean",
+                          "description": "Se existe página depois desta."
+                        },
+                        "hasPreviousPage": {
+                          "type": "boolean",
+                          "description": "Se existe página antes desta."
+                        }
+                      },
+                      "description": "Paginação."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      },
+      "post": {
+        "operationId": "CheckoutGtmServicesRoute_createService",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Criar serviço GTM",
+        "description": "Pede um serviço GTM numa integração já ativada. A resposta `202` diz que o pedido foi aceito; o provisionamento leva cerca de um minuto. Consulte \"Ver um serviço GTM\" até o `status` virar `active` ou `error`.\n\n- A conta precisa de um plano ativo e não suspenso.\n- O container SERVER usa o template SERVER da integração; você só escolhe os WEB.\n- Serviços em `active` e `provisioning` contam para o limite da integração.\n- Sem `webhook_url`, vale o webhook cadastrado na conta, se houver.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "serviceId": {
+                      "type": "string",
+                      "description": "ID do serviço criado.",
+                      "format": "uuid"
+                    },
+                    "externalUserId": {
+                      "type": "string",
+                      "description": "O `external_user_id` enviado, ou texto vazio."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Sempre `provisioning`.",
+                      "enum": [
+                        "provisioning"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Mensagem sobre o pedido."
+                    },
+                    "estimatedTime": {
+                      "type": "string",
+                      "description": "Tempo estimado, como `30-60 seconds`."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Faltou `integration_id` ou `template_web_ids`; a conta não tem plano ativo, o plano está suspenso ou o plano da conta exige contratar um plano novo para mais containers; a integração não existe, está inativa ou a conta não a ativou; a conta já chegou ao limite de serviços da integração; ou um dos `template_web_ids` não é template WEB desta integração."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "integration_id": {
+                    "type": "string",
+                    "description": "ID da integração.",
+                    "format": "uuid"
+                  },
+                  "template_web_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "IDs dos templates WEB (de \"Listar templates da integração\"). Pelo menos um. Cada um vira um container WEB.",
+                    "minItems": 1
+                  },
+                  "external_user_id": {
+                    "type": "string",
+                    "description": "Seu identificador para este serviço, como o ID do lojista no seu sistema. Volta nos avisos do webhook.",
+                    "maxLength": 100
+                  },
+                  "webhook_url": {
+                    "type": "string",
+                    "description": "Endereço que recebe os avisos do serviço.",
+                    "maxLength": 500
+                  },
+                  "webhook_config": {
+                    "type": "object",
+                    "properties": {
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "Headers que a Wascer manda em cada aviso, como `{\"Authorization\": \"Bearer ...\"}`."
+                      }
+                    },
+                    "description": "Configuração do webhook."
+                  }
+                },
+                "required": [
+                  "integration_id",
+                  "template_web_ids"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout-gtm/services/{id}": {
+      "get": {
+        "operationId": "CheckoutGtmServicesRoute_getService",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Ver um serviço GTM",
+        "description": "Traz o serviço com os containers, as variáveis de cada um e o webhook. Use para acompanhar o provisionamento.\n\n- Os valores de `webhookConfig` vêm mascarados: só os 4 últimos caracteres aparecem.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "read",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID do serviço (o `serviceId` da criação ou o `id` da listagem).",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "description": "ID do serviço.",
+                      "format": "uuid"
+                    },
+                    "integrationId": {
+                      "type": "string",
+                      "description": "ID da integração.",
+                      "format": "uuid"
+                    },
+                    "externalUserId": {
+                      "type": "string",
+                      "description": "Seu identificador do serviço. Texto vazio quando não foi enviado."
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Status do serviço.",
+                      "enum": [
+                        "provisioning",
+                        "active",
+                        "error",
+                        "suspended",
+                        "deleting",
+                        "deleted"
+                      ]
+                    },
+                    "containers": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "ID do registro do container na Wascer.",
+                            "format": "uuid"
+                          },
+                          "containerType": {
+                            "type": "string",
+                            "description": "Tipo do container.",
+                            "enum": [
+                              "WEB",
+                              "SERVER"
+                            ]
+                          },
+                          "templateSlug": {
+                            "type": "string",
+                            "description": "Template aplicado. Pode vir `null`."
+                          },
+                          "containerId": {
+                            "type": "string",
+                            "description": "ID do container no GTM. É o `containerId` de \"Editar variáveis de um container GTM\". `null` enquanto não foi criado."
+                          },
+                          "publicContainerId": {
+                            "type": "string",
+                            "description": "ID público do container no GTM, como `GTM-XXXXXXX`. Pode vir `null`."
+                          },
+                          "variableData": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "variableId": {
+                                  "type": "string",
+                                  "description": "ID da variável no GTM."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "Nome da variável no GTM."
+                                },
+                                "displayName": {
+                                  "type": "string",
+                                  "description": "Nome para exibir."
+                                },
+                                "description": {
+                                  "type": "string",
+                                  "description": "Descrição. Só vem quando existe."
+                                },
+                                "value": {
+                                  "type": "string",
+                                  "description": "Valor atual. Texto vazio até ser preenchido."
+                                }
+                              }
+                            },
+                            "description": "Variáveis que você pode preencher. `null` enquanto o template não foi aplicado."
+                          },
+                          "gtmServerUrl": {
+                            "type": "string",
+                            "description": "Endereço do servidor sGTM. Só no container `SERVER` de um serviço ativo; nos outros casos, `null`."
+                          }
+                        }
+                      },
+                      "description": "Containers GTM do serviço."
+                    },
+                    "webhookUrl": {
+                      "type": "string",
+                      "description": "Endereço do webhook. Pode vir `null`."
+                    },
+                    "webhookConfig": {
+                      "type": "object",
+                      "description": "Configuração do webhook, com os valores mascarados. Pode vir `null`."
+                    },
+                    "provisionedAt": {
+                      "type": "string",
+                      "description": "Quando o serviço ficou pronto. `null` antes disso.",
+                      "format": "date-time"
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "description": "Quando foi criado.",
+                      "format": "date-time"
+                    },
+                    "updatedAt": {
+                      "type": "string",
+                      "description": "Última alteração.",
+                      "format": "date-time"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O serviço não existe ou é de outra conta."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      },
+      "delete": {
+        "operationId": "CheckoutGtmServicesRoute_deleteService",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Excluir serviço GTM",
+        "description": "Exclui o serviço: o `status` vira `deleting` e os containers são removidos do GTM em segundo plano. Ao terminar, o `status` vira `deleted` e o webhook recebe `services.deleted`. Não tem volta.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID do serviço.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "202": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "serviceId": {
+                      "type": "string",
+                      "description": "ID do serviço.",
+                      "format": "uuid"
+                    },
+                    "status": {
+                      "type": "string",
+                      "description": "Sempre `deleting`.",
+                      "enum": [
+                        "deleting"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Mensagem sobre o pedido."
+                    },
+                    "estimatedTime": {
+                      "type": "string",
+                      "description": "Tempo estimado, como `30-60 seconds`."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O serviço não existe ou é de outra conta."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        }
+      }
+    },
+    "/checkout-gtm/services/{id}/webhook": {
+      "patch": {
+        "operationId": "CheckoutGtmServicesRoute_updateWebhook",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Configurar o webhook do serviço",
+        "description": "Troca o endereço do webhook e o `external_user_id` do serviço. A Wascer manda um `POST` com `{\"event\", \"data\"}` nos eventos `services.created`, `services.deleted` e `services.error`, com os headers de `webhook_config.headers`.\n\n- Sem `webhook_config`, a configuração anterior continua.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID do serviço.",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "serviceId": {
+                      "type": "string",
+                      "description": "ID do serviço.",
+                      "format": "uuid"
+                    },
+                    "webhookUrl": {
+                      "type": "string",
+                      "description": "Endereço gravado."
+                    },
+                    "externalUserId": {
+                      "type": "string",
+                      "description": "Identificador gravado."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Faltou `webhook_url` ou `external_user_id`, ou o serviço não existe ou é de outra conta."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "webhook_url": {
+                    "type": "string",
+                    "description": "Endereço que recebe os avisos.",
+                    "maxLength": 500
+                  },
+                  "external_user_id": {
+                    "type": "string",
+                    "description": "Seu identificador para este serviço.",
+                    "maxLength": 100
+                  },
+                  "webhook_config": {
+                    "type": "object",
+                    "properties": {
+                      "headers": {
+                        "type": "object",
+                        "additionalProperties": {
+                          "type": "string"
+                        },
+                        "description": "Headers que a Wascer manda em cada aviso, como `{\"Authorization\": \"Bearer ...\"}`."
+                      }
+                    },
+                    "description": "Configuração do webhook."
+                  }
+                },
+                "required": [
+                  "webhook_url",
+                  "external_user_id"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/checkout-gtm/services/containers/{containerId}/variables": {
+      "put": {
+        "operationId": "CheckoutGtmServicesRoute_editVariables",
+        "tags": [
+          "Templates e integrações"
+        ],
+        "summary": "Editar variáveis de um container GTM",
+        "description": "Grava valores nas variáveis de um container do serviço. A Wascer atualiza as variáveis no GTM e publica uma versão nova em segundo plano; os valores aparecem em `variableData` de \"Ver um serviço GTM\".\n\n- O corpo é uma lista, não um objeto.\n- Itens com `name` são gravados em todos os containers do serviço que têm uma variável com esse nome; o `variableId` do item não decide o destino. Nome que nenhum container tem é ignorado.\n- Sem `name` e com `syncVariables` ligado na integração, o valor vai para a variável do `variableId` e para as variáveis de mesmo nome nos outros containers do serviço.\n- Sem `name` e sem `syncVariables`, tudo vai para o container do caminho.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "name": "containerId",
+            "in": "path",
+            "required": true,
+            "description": "ID do container no GTM (o `containers[].containerId` de \"Ver um serviço GTM\").",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Sucesso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "type": "string",
+                      "description": "Sempre `processing`: o pedido foi aceito e ainda está sendo aplicado.",
+                      "enum": [
+                        "processing"
+                      ]
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "Mensagem sobre o pedido."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "O corpo não é uma lista, está vazio ou um item não tem `variableId` e `value`; ou o container não existe ou é de outra conta."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "variableId": {
+                      "type": "string",
+                      "description": "ID da variável no GTM (o `variableId` de `variableData`)."
+                    },
+                    "value": {
+                      "type": "string",
+                      "description": "Valor novo."
+                    },
+                    "name": {
+                      "type": "string",
+                      "description": "Nome da variável. Com ele, o destino é escolhido pelo nome."
+                    }
+                  },
+                  "required": [
+                    "variableId",
+                    "value"
+                  ]
+                },
+                "description": "As variáveis. Pelo menos uma.",
+                "minItems": 1
+              }
+            }
           }
         }
       }

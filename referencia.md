@@ -10,7 +10,7 @@ O resumo por área está em [Recursos](https://wascer.com/docs/recursos). A mesm
 - Chave no header: `Authorization: Bearer <chave>`. Chave de conta começa com `wc_us_`; de agência, com `wc_ag_`.
 - Mande um `x-request-id` (UUID) em cada chamada. Ele volta na resposta e ajuda o suporte a achar a sua requisição.
 - Corpo em JSON, com `Content-Type: application/json`.
-- Permissão exigida pelo método: `GET` pede `read`; `POST`, `PUT`, `PATCH` e `DELETE` pedem `write`. Quem tem `write` também lê.
+- Permissão exigida pelo método: `GET` pede `read`; `POST`, `PUT`, `PATCH` e `DELETE` pedem `write`. Quem tem `write` também lê. Exceção: [Conectar o GitHub](#conectar-o-github) é `GET` e pede `write`, porque inicia uma conexão.
 - Agência operando um cliente: nas rotas marcadas "chave de conta ou de agência", mande também `x-workspace: <workspaceId do cliente>`. O `workspaceId` vem em [Listar a carteira de clientes](#listar-a-carteira-de-clientes). Nas rotas "só chave de agência", não mande `x-workspace`.
 - Sucesso: trate qualquer status `2xx` como sucesso. A maioria responde `200`.
 - Erros vêm em JSON com `message` e, quando a rota define, um `code` estável. Decida pelo `code`, nunca pelo texto da `message`.
@@ -109,6 +109,46 @@ export CONTAINER_ID="..."             # containerId que vem em GET /list
 | Agência | [Vincular conta existente](#vincular-conta-existente) | `POST /partners/me/accounts/link` | agência | `write` |
 | Agência | [Listar convites de vínculo](#listar-convites-de-vinculo) | `GET /partners/me/accounts/link` | agência | `read` |
 | Agência | [Reenviar convite de vínculo](#reenviar-convite-de-vinculo) | `POST /partners/me/accounts/link/resend` | agência | `write` |
+| Loja de tags da agência | [Conectar o GitHub](#conectar-o-github) | `GET /partners/me/store/github/authorize-url` | agência | `write` |
+| Loja de tags da agência | [Listar as conexões com o GitHub](#listar-as-conexoes-com-o-github) | `GET /partners/me/store/github/connections` | agência | `read` |
+| Loja de tags da agência | [Listar os repositórios do GitHub](#listar-os-repositorios-do-github) | `GET /partners/me/store/github/repos` | agência | `read` |
+| Loja de tags da agência | [Publicar uma tag](#publicar-uma-tag) | `POST /partners/me/store/tags` | agência | `write` |
+| Loja de tags da agência | [Listar as tags da agência](#listar-as-tags-da-agencia) | `GET /partners/me/store/tags` | agência | `read` |
+| Loja de tags da agência | [Editar uma tag](#editar-uma-tag) | `PATCH /partners/me/store/tags/{id}` | agência | `write` |
+| Loja de tags da agência | [Excluir uma tag](#excluir-uma-tag) | `DELETE /partners/me/store/tags/{id}` | agência | `write` |
+| Loja de tags da agência | [Desconectar o GitHub](#desconectar-o-github) | `DELETE /partners/me/store/github/connections/{id}` | agência | `write` |
+| Conta e pessoas | [Ver os dados da conta](#ver-os-dados-da-conta) | `GET /user` | conta ou agência | `read` |
+| Conta e pessoas | [Ver a identidade da conta](#ver-a-identidade-da-conta) | `GET /users/me` | conta | `read` |
+| Conta e pessoas | [Configurar alertas de uso](#configurar-alertas-de-uso) | `PUT /user/notifications` | conta ou agência | `write` |
+| Conta e pessoas | [Adicionar e-mail de alerta](#adicionar-e-mail-de-alerta) | `POST /user/email` | conta ou agência | `write` |
+| Conta e pessoas | [Remover e-mail de alerta](#remover-e-mail-de-alerta) | `DELETE /user/email` | conta ou agência | `write` |
+| Conta e pessoas | [Adicionar telefone de alerta](#adicionar-telefone-de-alerta) | `POST /user/phone` | conta ou agência | `write` |
+| Conta e pessoas | [Remover telefone de alerta](#remover-telefone-de-alerta) | `DELETE /user/phone` | conta ou agência | `write` |
+| Conta e pessoas | [Listar pessoas com acesso](#listar-pessoas-com-acesso) | `GET /user/workspaces/members` | conta ou agência | `read` |
+| Conta e pessoas | [Trocar o papel de uma pessoa](#trocar-o-papel-de-uma-pessoa) | `PATCH /user/workspaces/{memberId}/role` | conta ou agência | `write` |
+| Conta e pessoas | [Remover o acesso de uma pessoa](#remover-o-acesso-de-uma-pessoa) | `DELETE /user/workspaces/{memberId}` | conta ou agência | `write` |
+| Conta e pessoas | [Convidar uma pessoa](#convidar-uma-pessoa) | `POST /user/invites` | conta ou agência | `write` |
+| Conta e pessoas | [Listar convites de pessoas](#listar-convites-de-pessoas) | `GET /user/invites` | conta ou agência | `read` |
+| Conta e pessoas | [Reenviar convite de pessoa](#reenviar-convite-de-pessoa) | `POST /user/invites/{id}/resend` | conta ou agência | `write` |
+| Conta e pessoas | [Cancelar convite de pessoa](#cancelar-convite-de-pessoa) | `DELETE /user/invites/{id}` | conta ou agência | `write` |
+| Suporte | [Listar tickets](#listar-tickets) | `GET /tickets` | conta ou agência | `read` |
+| Suporte | [Abrir um ticket](#abrir-um-ticket) | `POST /tickets` | conta ou agência | `write` |
+| Suporte | [Ver um ticket](#ver-um-ticket) | `GET /tickets/{ticketId}` | conta ou agência | `read` |
+| Suporte | [Responder um ticket](#responder-um-ticket) | `POST /tickets/{ticketId}/comments` | conta ou agência | `write` |
+| Suporte | [Ver o registro de atividade](#ver-o-registro-de-atividade) | `GET /advisory/workspace-audit-logs` | conta ou agência | `read` |
+| Templates e integrações | [Listar o catálogo de tags](#listar-o-catalogo-de-tags) | `GET /store/tags` | conta | `read` |
+| Templates e integrações | [Curtir uma tag](#curtir-uma-tag) | `POST /store/tags/{id}/like` | conta | `write` |
+| Templates e integrações | [Descurtir uma tag](#descurtir-uma-tag) | `DELETE /store/tags/{id}/like` | conta | `write` |
+| Templates e integrações | [Ler o README de uma tag](#ler-o-readme-de-uma-tag) | `GET /store/tags/{id}/readme` | conta | `read` |
+| Templates e integrações | [Listar integrações](#listar-integracoes) | `GET /integrations` | conta ou agência | `read` |
+| Templates e integrações | [Listar templates da integração](#listar-templates-da-integracao) | `GET /integrations/{id}/templates` | conta ou agência | `read` |
+| Templates e integrações | [Ativar integração](#ativar-integracao) | `POST /integrations/{id}/activate` | conta ou agência | `write` |
+| Templates e integrações | [Listar serviços GTM](#listar-servicos-gtm) | `GET /checkout-gtm/services` | conta ou agência | `read` |
+| Templates e integrações | [Criar serviço GTM](#criar-servico-gtm) | `POST /checkout-gtm/services` | conta ou agência | `write` |
+| Templates e integrações | [Ver um serviço GTM](#ver-um-servico-gtm) | `GET /checkout-gtm/services/{id}` | conta ou agência | `read` |
+| Templates e integrações | [Excluir serviço GTM](#excluir-servico-gtm) | `DELETE /checkout-gtm/services/{id}` | conta ou agência | `write` |
+| Templates e integrações | [Configurar o webhook do serviço](#configurar-o-webhook-do-servico) | `PATCH /checkout-gtm/services/{id}/webhook` | conta ou agência | `write` |
+| Templates e integrações | [Editar variáveis de um container GTM](#editar-variaveis-de-um-container-gtm) | `PUT /checkout-gtm/services/containers/{containerId}/variables` | conta ou agência | `write` |
 
 ## Containers
 
@@ -3094,4 +3134,1741 @@ curl -s -X POST "https://waster.sourei.com.br/partners/me/accounts/link/resend" 
   -H "x-request-id: $(uuidgen)" \
   -H "Content-Type: application/json" \
   -d '{"email":"dono@cliente.com.br"}'
+```
+
+## Loja de tags da agência
+
+A agência publica no catálogo da Wascer tags, variáveis e clients do GTM que ficam em repositórios dela no GitHub. Só chave de agência (`wc_ag_`), sem o header `x-workspace`.
+
+O caminho é: conectar o GitHub, escolher um repositório da conexão e publicar. A tag entra no catálogo na hora, sem revisão; a Wascer pode bloqueá-la depois.
+
+### Conectar o GitHub
+
+`GET /partners/me/store/github/authorize-url` · Escrita (`write`) · só chave de agência
+
+Devolve um endereço do GitHub para a agência autorizar a Wascer a ler os repositórios dela. A conexão não termina pela API: uma pessoa abre o endereço no navegador, escolhe a conta ou organização do GitHub e os repositórios que a Wascer pode ler, e confirma. O GitHub leva a pessoa de volta ao painel da Wascer, e a conexão nova aparece em [Listar as conexões com o GitHub](#listar-as-conexoes-com-o-github).
+
+- Exceção à regra do método: apesar de ser `GET`, pede `write`, porque inicia uma conexão.
+- O endereço vale por 10 minutos e funciona uma vez só. Passou disso, gere outro.
+- A conexão fica registrada em nome de quem criou a chave (`connectedBy`).
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `authorizeUrl` | string | Endereço do GitHub para abrir no navegador. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `503` |  | Não foi possível gerar o endereço agora. Tente de novo. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/partners/me/store/github/authorize-url" \
+  -H "Authorization: Bearer $WASCER_AGENCY_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Listar as conexões com o GitHub
+
+`GET /partners/me/store/github/connections` · Leitura (`read`) · só chave de agência
+
+Lista as conexões da agência com o GitHub, da mais nova para a mais antiga. Nenhum token do GitHub aparece na resposta.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `includeRevoked` | query | string | não | Com `true`, inclui as conexões já desconectadas. Outro valor é ignorado. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `connections` | object[] | Conexões. Sem nenhuma, lista vazia. |
+| `connections[].id` | string (uuid) | ID da conexão. É o `connectionId` das outras rotas. |
+| `connections[].githubLogin` | string | Login no GitHub de quem autorizou. |
+| `connections[].connectedBy` | string (uuid) | ID do usuário Wascer que gerou o endereço de autorização. |
+| `connections[].createdAt` | string (date-time) | Quando a conexão foi feita. |
+| `connections[].isActive` | boolean | `false` quando a conexão foi desconectada. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/partners/me/store/github/connections" \
+  -H "Authorization: Bearer $WASCER_AGENCY_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Listar os repositórios do GitHub
+
+`GET /partners/me/store/github/repos` · Leitura (`read`) · só chave de agência
+
+Lista os repositórios que uma conexão enxerga, para escolher o `repoId` ao publicar ou editar uma tag. Consulta o GitHub na hora.
+
+- Lista vazia: o app da Wascer não está instalado em nenhuma conta do GitHub que essa conexão alcança.
+- Com `search`, o filtro vale só para a página que o GitHub devolveu, e `total` vem `null`.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `connectionId` | query | string | sim | ID da conexão (de [Listar as conexões com o GitHub](#listar-as-conexoes-com-o-github)). |
+| `search` | query | string | não | Trecho de `owner/repo`, sem diferenciar maiúsculas. Até 200 caracteres. |
+| `perPage` | query | number | não | Itens por página. Padrão 20, máximo 100. |
+| `page` | query | number | não | Página. Padrão 1. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `repositories` | object[] | Repositórios da página. |
+| `repositories[].id` | integer | ID do repositório no GitHub. É o `repoId` da tag. |
+| `repositories[].fullName` | string | Nome no formato `owner/repo`. |
+| `repositories[].defaultBranch` | string | Branch padrão. |
+| `repositories[].private` | boolean | Se o repositório é privado. |
+| `page` | integer | Página atual. |
+| `perPage` | integer | Itens por página. |
+| `total` | integer | Total de repositórios. `null` quando não se sabe. |
+| `hasNextPage` | boolean | Se existe página depois desta. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `404` | `CONNECTION_NOT_FOUND` | A conexão não existe, foi desconectada ou é de outra agência. |
+| `409` | `GITHUB_REAUTH_REQUIRED` | O acesso ao GitHub venceu. Conecte o GitHub de novo. |
+| `502` | `GITHUB_UNAVAILABLE` | O GitHub não respondeu. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/partners/me/store/github/repos?connectionId=$CONNECTION_ID&perPage=50" \
+  -H "Authorization: Bearer $WASCER_AGENCY_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Publicar uma tag
+
+`POST /partners/me/store/tags` · Escrita (`write`) · só chave de agência
+
+Publica no catálogo uma tag que está num repositório do GitHub da agência. A tag entra no catálogo na hora.
+
+- Nome do repositório, branch padrão e README vêm do GitHub pela conexão; não vão no corpo.
+- O `title` não é traduzido. A descrição vai em `translations`, um item por idioma, e é opcional.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `title` | string | sim | Nome da tag. Até 160 caracteres. |
+| `type` | string | sim | Tipo. Valores: `server_tag`, `server_variable`, `server_client`, `web_tag`. |
+| `connectionId` | string | sim | ID da conexão com o GitHub. |
+| `repoId` | integer | sim | ID do repositório no GitHub (de [Listar os repositórios do GitHub](#listar-os-repositorios-do-github)). |
+| `icon` | string | não | Nome de um ícone Lucide. Até 64 caracteres. |
+| `translations` | object[] | não | Descrições por idioma. |
+| `translations[].locale` | string | sim | Idioma, sem repetir. Valores: `pt-BR`, `en`, `en-GB`, `de`, `hr`. |
+| `translations[].description` | string | sim | Descrição. Até 200 caracteres. |
+
+**Resposta `201`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID da tag. |
+| `title` | string | Nome da tag. |
+| `type` | string | Tipo. Valores: `server_tag`, `server_variable`, `server_client`, `web_tag`. |
+| `category` | string | Categoria no catálogo. Valores: `tag`, `variable`, `client`, `web_tag`. |
+| `icon` | string | Ícone. Pode vir `null`. |
+| `repoFullName` | string | Repositório, no formato `owner/repo`. |
+| `repoUrl` | string | Página do repositório no GitHub. |
+| `repoDefaultBranch` | string | Branch padrão do repositório. |
+| `hasReadme` | boolean | Se o repositório tem README. |
+| `downloadPath` | string | Caminho de download da tag na API da Wascer. |
+| `isActive` | boolean | Se a tag está ligada. |
+| `blockedAt` | string (date-time) | Quando a Wascer bloqueou a tag. `null` se não está bloqueada. |
+| `blockedReason` | string | Motivo do bloqueio. Pode vir `null`. |
+| `likesCount` | integer | Curtidas. |
+| `publishedBy` | string (uuid) | ID do usuário que publicou; com chave, quem criou a chave. |
+| `translations` | object[] | Descrições gravadas. |
+| `translations[].locale` | string | Idioma. |
+| `translations[].description` | string | Descrição. |
+| `createdAt` | string (date-time) | Quando foi publicada. |
+| `updatedAt` | string (date-time) | Última alteração. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Corpo inválido: `title` faltando ou com mais de 160 caracteres, `type` fora da lista, `connectionId` ou `repoId` faltando, `icon` ou `translations` malformados. |
+| `400` | `INVALID_LOCALE` | Idioma fora da lista. |
+| `400` | `DUPLICATE_LOCALE` | Dois itens com o mesmo idioma. |
+| `400` | `DESCRIPTION_TOO_LONG` | Descrição com mais de 200 caracteres. |
+| `404` | `CONNECTION_NOT_FOUND` | A conexão não existe, foi desconectada ou é de outra agência. |
+| `404` | `REPO_NOT_ACCESSIBLE` | A conexão não enxerga esse repositório. |
+| `409` | `GITHUB_REAUTH_REQUIRED` | O acesso ao GitHub venceu. Conecte o GitHub de novo. |
+| `502` | `GITHUB_UNAVAILABLE` | O GitHub não respondeu. Nada foi gravado. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/partners/me/store/tags" \
+  -H "Authorization: Bearer $WASCER_AGENCY_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"title\": \"Meta CAPI\",
+    \"type\": \"server_tag\",
+    \"connectionId\": \"$CONNECTION_ID\",
+    \"repoId\": 123456789,
+    \"translations\": [{\"locale\": \"pt-BR\", \"description\": \"Envia eventos para a API de Conversões da Meta.\"}]
+  }"
+```
+
+### Listar as tags da agência
+
+`GET /partners/me/store/tags` · Leitura (`read`) · só chave de agência
+
+Lista as tags da agência, da mais nova para a mais antiga, inclusive as desligadas e as bloqueadas. Tags excluídas não aparecem.
+
+- Tag bloqueada traz o motivo em `blockedReason`.
+- Esta rota não consulta o GitHub: `hasReadme` é o valor lido na publicação ou na última troca de repositório.
+- Valor desconhecido em `type` ou `status` é ignorado.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `search` | query | string | não | Trecho do título, sem diferenciar maiúsculas. Até 200 caracteres. |
+| `type` | query | string | não | Filtra pelo tipo. Valores: `server_tag`, `server_variable`, `server_client`, `web_tag`. |
+| `status` | query | string | não | `active` (ligada e sem bloqueio), `inactive` (desligada) ou `blocked` (bloqueada pela Wascer). |
+| `perPage` | query | number | não | Itens por página. Padrão 20, máximo 100. |
+| `page` | query | number | não | Página. Padrão 1. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `tags` | object[] | Tags da página. |
+| `tags[].id` | string (uuid) | ID da tag. |
+| `tags[].title` | string | Nome da tag. |
+| `tags[].type` | string | Tipo. Valores: `server_tag`, `server_variable`, `server_client`, `web_tag`. |
+| `tags[].icon` | string | Ícone. Pode vir `null`. |
+| `tags[].repoFullName` | string | Repositório, no formato `owner/repo`. |
+| `tags[].repoUrl` | string | Página do repositório no GitHub. |
+| `tags[].hasReadme` | boolean | Se o repositório tinha README na última leitura. |
+| `tags[].isActive` | boolean | Se a tag está ligada. |
+| `tags[].blockedAt` | string (date-time) | Quando a Wascer bloqueou a tag. `null` se não está bloqueada. |
+| `tags[].blockedReason` | string | Motivo do bloqueio. Pode vir `null`. |
+| `tags[].likesCount` | integer | Curtidas. |
+| `tags[].translations` | object[] | Descrições por idioma. |
+| `tags[].translations[].locale` | string | Idioma. |
+| `tags[].translations[].description` | string | Descrição. |
+| `tags[].createdAt` | string (date-time) | Quando foi publicada. |
+| `page` | integer | Página atual. |
+| `perPage` | integer | Itens por página. |
+| `total` | integer | Total de tags no filtro. |
+| `totalPages` | integer | Total de páginas. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/partners/me/store/tags?status=blocked" \
+  -H "Authorization: Bearer $WASCER_AGENCY_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Editar uma tag
+
+`PATCH /partners/me/store/tags/{id}` · Escrita (`write`) · só chave de agência
+
+Altera a tag, liga ou desliga, ou troca o repositório. Sem o campo, nada muda.
+
+- Precisa de pelo menos um campo que mude algo. `title` vazio é ignorado.
+- `connectionId` e `repoId` vão juntos. A troca lê de novo no GitHub o nome, a branch padrão e o README.
+- Tag bloqueada não troca de repositório. Ligar com `isActive` não tira o bloqueio da Wascer.
+- `translations` grava por idioma: cada idioma enviado é criado ou substituído, `description: null` apaga aquele idioma e os outros ficam como estão.
+- A resposta tem formato diferente da de [Publicar uma tag](#publicar-uma-tag): os dados do repositório vêm dentro de `origin`.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string | sim | ID da tag. |
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `title` | string | não | Nome novo. Até 160 caracteres. |
+| `icon` | string | não | Nome de um ícone Lucide, até 64 caracteres. `null` tira o ícone. |
+| `isActive` | boolean | não | `false` desliga a tag; `true` liga. |
+| `connectionId` | string | não | Conexão do repositório novo. Só junto com `repoId`. |
+| `repoId` | integer | não | ID do repositório novo no GitHub. Só junto com `connectionId`. |
+| `translations` | object[] | não | Descrições a criar, trocar ou apagar. |
+| `translations[].locale` | string | sim | Idioma, sem repetir. Valores: `pt-BR`, `en`, `en-GB`, `de`, `hr`. |
+| `translations[].description` | string | sim | Descrição, até 200 caracteres. `null` apaga o idioma. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID da tag. |
+| `title` | string | Nome da tag. |
+| `type` | string | Tipo. Valores: `server_tag`, `server_variable`, `server_client`, `web_tag`. |
+| `icon` | string | Ícone. Pode vir `null`. |
+| `origin` | object | Repositório de onde a tag é baixada. |
+| `origin.providerConnectionId` | string (uuid) | ID da conexão com o GitHub. |
+| `origin.repoId` | integer | ID do repositório no GitHub. |
+| `origin.repoFullName` | string | Repositório, no formato `owner/repo`. |
+| `origin.repoDefaultBranch` | string | Branch padrão. |
+| `origin.hasReadme` | boolean | Se o repositório tinha README na última leitura. |
+| `origin.repoCheckedAt` | string (date-time) | Quando o repositório foi lido no GitHub. Pode vir `null`. |
+| `publishedBy` | string (uuid) | ID do usuário que publicou. Não muda na edição. |
+| `likesCount` | integer | Curtidas. |
+| `isActive` | boolean | Se a tag está ligada. |
+| `blockedAt` | string (date-time) | Quando a Wascer bloqueou a tag. `null` se não está bloqueada. |
+| `blockedBy` | string (uuid) | Quem bloqueou. Pode vir `null`. |
+| `blockedReason` | string | Motivo do bloqueio. Pode vir `null`. |
+| `translations` | object[] | Descrições por idioma, já com a mudança. |
+| `translations[].locale` | string | Idioma. |
+| `translations[].description` | string | Descrição. |
+| `publisherType` | string | Sempre `partner` nesta rota. |
+| `partnerId` | string (uuid) | ID da agência. |
+| `createdAt` | string (date-time) | Quando foi publicada. |
+| `updatedAt` | string (date-time) | Última alteração. |
+| `deletedAt` | string (date-time) | Sempre `null` aqui. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | `title` com mais de 160 caracteres ou `icon` malformado. |
+| `400` | `NO_VALID_FIELDS` | Nenhum campo que mude algo. |
+| `400` | `REPO_CHANGE_INCOMPLETE` | Veio `connectionId` sem `repoId`, ou o contrário. |
+| `400` | `INVALID_LOCALE` | Idioma fora da lista. |
+| `400` | `DUPLICATE_LOCALE` | Dois itens com o mesmo idioma. |
+| `400` | `DESCRIPTION_TOO_LONG` | Descrição com mais de 200 caracteres. |
+| `404` | `TAG_NOT_FOUND` | A tag não existe, foi excluída ou é de outra agência. Também quando a `connectionId` nova não é desta agência ou foi desconectada. |
+| `404` | `REPO_NOT_ACCESSIBLE` | A conexão não enxerga o repositório novo. |
+| `409` | `TAG_BLOCKED` | A tag está bloqueada e não pode trocar de repositório. |
+| `409` | `GITHUB_REAUTH_REQUIRED` | O acesso ao GitHub venceu. Conecte o GitHub de novo. |
+| `502` | `GITHUB_UNAVAILABLE` | O GitHub não respondeu. Nada foi gravado. |
+
+**Exemplo**
+
+```bash
+curl -s -X PATCH "https://waster.sourei.com.br/partners/me/store/tags/$TAG_ID" \
+  -H "Authorization: Bearer $WASCER_AGENCY_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"isActive":false,"translations":[{"locale":"en","description":"Sends events to the Meta Conversions API."}]}'
+```
+
+### Excluir uma tag
+
+`DELETE /partners/me/store/tags/{id}` · Escrita (`write`) · só chave de agência
+
+Tira a tag do catálogo e da lista da agência.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string | sim | ID da tag. |
+
+**Resposta `204`**: sem corpo; confira só o status.
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `404` | `TAG_NOT_FOUND` | A tag não existe, já foi excluída ou é de outra agência. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/partners/me/store/tags/$TAG_ID" \
+  -H "Authorization: Bearer $WASCER_AGENCY_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Desconectar o GitHub
+
+`DELETE /partners/me/store/github/connections/{id}` · Escrita (`write`) · só chave de agência
+
+Desconecta a conta do GitHub e desliga todas as tags publicadas por essa conexão. As tags ficam desligadas, não são apagadas.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string | sim | ID da conexão. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `deactivatedTags` | integer | Quantas tags foram desligadas. Pode ser `0`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `404` | `CONNECTION_NOT_FOUND` | A conexão não existe, já foi desconectada ou é de outra agência. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/partners/me/store/github/connections/$CONNECTION_ID" \
+  -H "Authorization: Bearer $WASCER_AGENCY_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+## Conta e pessoas
+
+Dados da conta, alertas de uso e as pessoas que têm acesso à conta. Com chave de conta, as rotas agem na própria conta; com chave de agência e `x-workspace`, na conta do cliente da carteira.
+
+Por chave, quem age é sempre o dono da conta (ou a agência, no cliente da carteira): os papéis `admin` e `member` dos convidados não se aplicam. Os e-mails e telefones de alerta só recebem avisos; não mudam o e-mail de login.
+
+### Ver os dados da conta
+
+`GET /user` · Leitura (`read`) · chave de conta ou de agência
+
+Traz o cadastro da conta, o plano e a configuração dos alertas de uso, com os e-mails e telefones que recebem os avisos.
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID da conta. |
+| `email` | string | E-mail de login. |
+| `name` | string | Nome. |
+| `externalId` | integer | ID de cliente no sistema de cobrança. Pode vir `null`. |
+| `autoUpgrade` | boolean | Se o upgrade automático de plano está ligado. |
+| `isEnterprise` | boolean | Se a conta tem plano enterprise. |
+| `notificationSettings` | object | Alertas de uso. |
+| `notificationSettings.usageThresholds` | number[] | Alertas ligados. Valores: `70`, `85`, `95`, `100`. Veja [Configurar alertas de uso](#configurar-alertas-de-uso). |
+| `notificationSettings.emailNotifications` | boolean | Se os avisos de 50% e 90% saem por e-mail. |
+| `notificationSettings.smsNotifications` | boolean | Preferência de SMS. Hoje nenhum alerta sai por SMS. |
+| `notificationSettings.wppNotifications` | boolean | Se o aviso de 100% também sai por WhatsApp. |
+| `notificationSettings.emails` | object[] | E-mails de alerta. |
+| `notificationSettings.emails[].email` | string | E-mail. |
+| `notificationSettings.phones` | object[] | Telefones de alerta. |
+| `notificationSettings.phones[].phoneNumber` | string | Número sem o código do país. |
+| `notificationSettings.phones[].countryCode` | string | Código do país, como `+55`. |
+| `notificationSettings.phones[].fullPhoneNumber` | string | Número completo, como `+5511987654321`. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/user" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Ver a identidade da conta
+
+`GET /users/me` · Leitura (`read`) · só chave de conta
+
+Traz quem é a conta e, se ela faz parte da equipe de uma agência, o vínculo com a agência. Chave de agência recebe `403`.
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID da conta. |
+| `email` | string | E-mail de login. |
+| `name` | string | Nome. |
+| `externalId` | integer | ID de cliente no sistema de cobrança. `null` enquanto não existir. |
+| `affiliateId` | integer | ID de afiliado da própria conta no programa de indicação. Pode vir `null`. |
+| `agency` | object | Vínculo com uma agência. `null` quando a conta não é de nenhuma equipe de agência. |
+| `agency.partnerId` | string (uuid) | ID da agência. |
+| `agency.teamId` | string (uuid) | ID da equipe da agência. |
+| `agency.role` | string | Papel na equipe da agência. Valores: `owner`, `admin`, `member`. |
+| `agency.affiliateId` | integer | ID de afiliado da agência. Só vem para `owner`; nos outros papéis, `null`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `401` | `ME_USER_NOT_FOUND` | A conta não existe mais. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/users/me" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Configurar alertas de uso
+
+`PUT /user/notifications` · Escrita (`write`) · chave de conta ou de agência
+
+Liga e desliga os avisos de consumo do limite de requisições do mês. Os avisos saem em 50%, 90% e 100% do limite e vão para os [e-mails de alerta](#adicionar-e-mail-de-alerta).
+
+- Cada campo é independente: sem o campo, nada muda.
+- O aviso de 100% sai sempre que o upgrade automático está desligado, mesmo com `emailNotifications` em `false`. Com o upgrade automático ligado, quem avisa é o e-mail do próprio upgrade.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `usageThresholds` | number[] | não | Lista completa dos alertas ligados; substitui a anterior. `70` liga o aviso de 50% e `85`, o de 90%. Valores aceitos: `70`, `85`, `95`, `100`; `95` e `100` não mudam nada hoje. |
+| `emailNotifications` | boolean | não | Liga os avisos de 50% e 90% por e-mail. |
+| `wppNotifications` | boolean | não | Manda também o aviso de 100% por WhatsApp, para os [telefones de alerta](#adicionar-telefone-de-alerta). |
+| `smsNotifications` | boolean | não | Preferência de SMS. Hoje nenhum alerta sai por SMS. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `usageThresholds` | number[] | Alertas ligados: a lista enviada ou, sem o campo, a que já estava. |
+| `emailNotifications` | boolean | Se os avisos de 50% e 90% saem por e-mail. |
+| `smsNotifications` | boolean | Preferência de SMS. |
+| `wppNotifications` | boolean | Se o aviso de 100% também sai por WhatsApp. |
+| `emails` | object[] | E-mails de alerta, cada um com `email`. |
+| `phones` | object[] | Telefones de alerta, cada um com `phoneNumber`, `countryCode` e `fullPhoneNumber`. |
+
+**Exemplo**
+
+```bash
+curl -s -X PUT "https://waster.sourei.com.br/user/notifications" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"usageThresholds":[70,85],"emailNotifications":true,"wppNotifications":false}'
+```
+
+### Adicionar e-mail de alerta
+
+`POST /user/email` · Escrita (`write`) · chave de conta ou de agência
+
+Inclui um e-mail na lista que recebe os avisos de uso. Ele passa a receber a partir do próximo aviso.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `email` | string | sim | E-mail que vai receber os avisos. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `email` | string | E-mail incluído. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | O e-mail já está na lista. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/user/email" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"financeiro@sualoja.com.br"}'
+```
+
+### Remover e-mail de alerta
+
+`DELETE /user/email` · Escrita (`write`) · chave de conta ou de agência
+
+Tira o e-mail da lista de avisos. O e-mail vai no corpo.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `email` | string | sim | E-mail a remover, igual ao que está na lista. |
+
+**Resposta `204`**
+
+Sem corpo.
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Faltou `email`, ou o e-mail não está na lista. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/user/email" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"financeiro@sualoja.com.br"}'
+```
+
+### Adicionar telefone de alerta
+
+`POST /user/phone` · Escrita (`write`) · chave de conta ou de agência
+
+Inclui um telefone na lista de avisos. Ele recebe o aviso de 100% por WhatsApp quando `wppNotifications` está ligado em [Configurar alertas de uso](#configurar-alertas-de-uso).
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `phoneNumber` | string | sim | Número com DDD, só dígitos e sem o código do país, como `11987654321`. |
+| `countryCode` | string | não | Código do país com `+`. Padrão: `+55`. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `phoneNumber` | string | Número sem o código do país. |
+| `countryCode` | string | Código do país. |
+| `fullPhoneNumber` | string | Número completo, usado para remover. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | O número já está na lista. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/user/phone" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"phoneNumber":"11987654321","countryCode":"+55"}'
+```
+
+### Remover telefone de alerta
+
+`DELETE /user/phone` · Escrita (`write`) · chave de conta ou de agência
+
+Tira o telefone da lista de avisos. O número vai no corpo.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `fullPhoneNumber` | string | sim | Número completo, com o código do país, como `+5511987654321` (o `fullPhoneNumber` da lista). |
+
+**Resposta `204`**
+
+Sem corpo.
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Faltou `fullPhoneNumber`, ou o número não está na lista. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/user/phone" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"fullPhoneNumber":"+5511987654321"}'
+```
+
+### Listar pessoas com acesso
+
+`GET /user/workspaces/members` · Leitura (`read`) · chave de conta ou de agência
+
+Lista as pessoas convidadas que têm acesso à conta, com o papel de cada uma, e a agência que opera a conta, se houver. O dono não entra na lista.
+
+- `member` opera os containers e lê o faturamento; `admin` também mexe no faturamento e gerencia pessoas.
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `members` | object[] | Pessoas com acesso, da que entrou por último para a primeira. |
+| `members[].id` | string (uuid) | ID da pessoa, usado para trocar o papel e remover. |
+| `members[].email` | string | E-mail. |
+| `members[].name` | string | Nome. |
+| `members[].externalId` | integer | ID de cliente no sistema de cobrança. Pode vir `null`. |
+| `members[].joinedAt` | string (date-time) | Quando ganhou acesso. |
+| `members[].role` | string | Papel na conta. Valores: `admin`, `member`. |
+| `total` | integer | Total de pessoas. |
+| `agency` | object | Agência que opera a conta. `null` quando não há. |
+| `agency.teamId` | string (uuid) | ID da equipe da agência. |
+| `agency.name` | string | Nome da agência. |
+| `viewer` | object | Como a chave vê a conta. |
+| `viewer.role` | string | `owner` com chave de conta; `admin` com chave de agência. |
+| `viewer.viaAgency` | boolean | `true` com chave de agência. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/user/workspaces/members" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Trocar o papel de uma pessoa
+
+`PATCH /user/workspaces/{memberId}/role` · Escrita (`write`) · chave de conta ou de agência
+
+Troca uma pessoa convidada entre `admin` e `member`. Convites pendentes para essa pessoa nesta conta são cancelados.
+
+- Por chave, só dá para passar alguém para `member`. Dar o papel `admin` é só pelo painel.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `memberId` | caminho | string | sim | ID da pessoa (o `id` de [Listar pessoas com acesso](#listar-pessoas-com-acesso)). |
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `role` | string | sim | Papel novo. Valores: `admin`, `member`. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string | ID da pessoa. |
+| `role` | string | Papel depois da troca. Valores: `admin`, `member`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | `role` ausente ou diferente de `admin` e `member`. |
+| `403` | `API_KEY_ROLE_FORBIDDEN` | `role` é `admin`: chave não dá esse papel. |
+| `404` |  | A pessoa não tem acesso a esta conta. |
+
+**Exemplo**
+
+```bash
+curl -s -X PATCH "https://waster.sourei.com.br/user/workspaces/$MEMBER_ID/role" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"role":"member"}'
+```
+
+### Remover o acesso de uma pessoa
+
+`DELETE /user/workspaces/{memberId}` · Escrita (`write`) · chave de conta ou de agência
+
+Tira o acesso da pessoa à conta na hora. Convites pendentes para ela nesta conta são cancelados, e ela recebe um aviso no painel.
+
+- O dono não pode ser removido. A agência não sai por aqui.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `memberId` | caminho | string | sim | ID da pessoa. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `removed` | boolean | Sempre `true` quando deu certo. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Tentou remover o dono da conta. |
+| `404` |  | A pessoa não tem acesso a esta conta. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/user/workspaces/$MEMBER_ID" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Convidar uma pessoa
+
+`POST /user/invites` · Escrita (`write`) · chave de conta ou de agência
+
+Convida um e-mail para ter acesso à conta, com um papel. A pessoa recebe o convite por e-mail e aceita no painel. O convite vale 48 horas.
+
+- Quem já tem acesso não recebe convite novo: troque o papel em [Trocar o papel de uma pessoa](#trocar-o-papel-de-uma-pessoa).
+- Um convite pendente vencido para o mesmo e-mail é cancelado e substituído.
+- Por chave, o convite é sempre `member`. Convidar com o papel `admin` é só pelo painel.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `email` | string | sim | E-mail de quem vai ser convidado. |
+| `role` | string | não | Papel ao aceitar. Por chave, só `member`, que é o padrão. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID do convite. |
+| `email` | string | E-mail convidado, em minúsculas. |
+| `role` | string | Papel ao aceitar: `member`. |
+| `expiresAt` | string (date-time) | Quando o convite vence. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Faltou `email`, `role` inválido, ou o e-mail é o do dono da conta. |
+| `403` | `API_KEY_ROLE_FORBIDDEN` | `role` é `admin`: chave não dá esse papel. |
+| `409` |  | A pessoa já tem acesso, ou já há um convite pendente para este e-mail. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/user/invites" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"ana@sualoja.com.br","role":"member"}'
+```
+
+### Listar convites de pessoas
+
+`GET /user/invites` · Leitura (`read`) · chave de conta ou de agência
+
+Lista os convites da conta, do mais recente para o mais antigo. Convites cancelados não aparecem.
+
+- A resposta traz o token de cada convite: trate como segredo.
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `invitations` | object[] | Convites. |
+| `invitations[].id` | string (uuid) | ID do convite. |
+| `invitations[].email` | string | E-mail convidado. |
+| `invitations[].status` | string | Situação: `pending`, `accepted` ou `expired`. Um `pending` com `expiresAt` no passado já venceu. |
+| `invitations[].role` | string | Papel ao aceitar. Valores: `admin`, `member`. |
+| `invitations[].token` | string | Token do link de aceite enviado por e-mail. |
+| `invitations[].expiresAt` | string (date-time) | Quando vence. |
+| `invitations[].createdAt` | string (date-time) | Quando foi criado. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/user/invites" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Reenviar convite de pessoa
+
+`POST /user/invites/{id}/resend` · Escrita (`write`) · chave de conta ou de agência
+
+Renova a validade do convite por mais 48 horas e manda o e-mail de novo, com o mesmo link. Só vale para convite `pending`; um convite `expired` não volta: crie outro.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string | sim | ID do convite (de [Listar convites de pessoas](#listar-convites-de-pessoas)). |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID do convite. |
+| `email` | string | E-mail convidado. |
+| `expiresAt` | string (date-time) | Nova data de vencimento. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `404` |  | Convite não encontrado. |
+| `409` |  | O convite não está mais `pending`. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/user/invites/$INVITE_ID/resend" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Cancelar convite de pessoa
+
+`DELETE /user/invites/{id}` · Escrita (`write`) · chave de conta ou de agência
+
+Cancela o convite e o link deixa de funcionar. Se o convite já tinha sido aceito, a pessoa também perde o acesso à conta.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string | sim | ID do convite. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID do convite. |
+| `revoked` | boolean | Sempre `true` quando deu certo. |
+| `accessRevoked` | boolean | `true` quando o convite já estava aceito e o acesso da pessoa foi cortado. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `404` |  | Convite não encontrado. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/user/invites/$INVITE_ID" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+## Suporte
+
+Tickets de suporte da conta e o registro de atividade dela. Com chave de agência, mande `x-workspace`: o ticket e as respostas saem no nome e no e-mail do dono da conta do cliente.
+
+Anexar arquivo a um ticket ainda é só pelo painel.
+
+### Listar tickets
+
+`GET /tickets` · Leitura (`read`) · chave de conta ou de agência
+
+Lista os tickets da conta, do atualizado mais recentemente para o mais antigo.
+
+- Situações: `Syncing` (gravado, ainda indo para o suporte), `SyncFailed` (não chegou ao suporte), `Open` (aberto), `Answered` (o suporte respondeu), `Customer-Reply` (a conta respondeu e espera o suporte) e `Closed` (fechado).
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `status` | query | string | não | Filtra pela situação. Sem o parâmetro ou com `all`, traz todos. Valores: `Syncing`, `SyncFailed`, `Open`, `Answered`, `Customer-Reply`, `Closed`, `all`. |
+| `limit` | query | number | não | Itens por página. Padrão 25. |
+| `page` | query | number | não | Página. Padrão 1. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `tickets` | object[] | Tickets da página. |
+| `tickets[].id` | string (uuid) | ID do ticket. |
+| `tickets[].userId` | string (uuid) | ID do dono da conta. |
+| `tickets[].requesterEmail` | string | E-mail de quem abriu. Pode vir `null`. |
+| `tickets[].requesterName` | string | Nome de quem abriu. Pode vir `null`. |
+| `tickets[].subject` | string | Assunto. |
+| `tickets[].message` | string | Texto da abertura. |
+| `tickets[].priority` | string | Prioridade. |
+| `tickets[].status` | string | Situação. Valores: `Syncing`, `SyncFailed`, `Open`, `Answered`, `Customer-Reply`, `Closed`. |
+| `tickets[].createdAt` | string (date-time) | Quando foi aberto. |
+| `tickets[].updatedAt` | string (date-time) | Última mudança. |
+| `total` | integer | Total de tickets no filtro. |
+| `page` | integer | Página atual. |
+| `limit` | integer | Itens por página. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/tickets?status=Answered" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Abrir um ticket
+
+`POST /tickets` · Escrita (`write`) · chave de conta ou de agência
+
+Abre um ticket de suporte. O envio ao suporte é assíncrono: a resposta traz o ticket, em geral em `Syncing`, e ele passa a `Open` quando chega lá. Acompanhe em [Ver um ticket](#ver-um-ticket).
+
+- Se vier `400` dizendo que o ticket não foi enviado ao suporte, ele já existe em `SyncFailed`. Procure em [Listar tickets](#listar-tickets) com `status=SyncFailed` antes de abrir outro.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `subject` | string | sim | Assunto. |
+| `message` | string | sim | Texto do pedido. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID do ticket. |
+| `userId` | string (uuid) | ID do dono da conta. |
+| `requesterEmail` | string | E-mail do dono da conta. |
+| `requesterName` | string | Nome do dono da conta. |
+| `subject` | string | Assunto. |
+| `message` | string | Texto da abertura. |
+| `priority` | string | Prioridade. Pela API, sempre `Medium`. |
+| `status` | string | Situação: `Syncing`, ou `Open` quando o ticket não depende de envio. |
+| `createdAt` | string (date-time) | Quando foi aberto. |
+| `updatedAt` | string (date-time) | Última mudança. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | `subject` ou `message` vazio. |
+| `400` |  | O ticket foi gravado, mas não chegou ao suporte. Ele fica em `SyncFailed`. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/tickets" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"subject":"Container sem receber eventos","message":"Desde ontem às 18h o container loja-01 não recebe eventos."}'
+```
+
+### Ver um ticket
+
+`GET /tickets/{ticketId}` · Leitura (`read`) · chave de conta ou de agência
+
+Traz o ticket com a conversa, os anexos e a referência no sistema de suporte.
+
+- `providers` vem vazio enquanto o ticket está em `Syncing` ou `SyncFailed`.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `ticketId` | caminho | string | sim | ID do ticket. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID do ticket. |
+| `userId` | string (uuid) | ID do dono da conta. |
+| `requesterEmail` | string | E-mail de quem abriu. Pode vir `null`. |
+| `requesterName` | string | Nome de quem abriu. Pode vir `null`. |
+| `subject` | string | Assunto. |
+| `message` | string | Texto da abertura. |
+| `priority` | string | Prioridade. |
+| `status` | string | Situação. Valores: `Syncing`, `SyncFailed`, `Open`, `Answered`, `Customer-Reply`, `Closed`. |
+| `createdAt` | string (date-time) | Quando foi aberto. |
+| `updatedAt` | string (date-time) | Última mudança. |
+| `comments` | object[] | Respostas, da mais antiga para a mais nova. |
+| `comments[].id` | string (uuid) | ID da resposta. |
+| `comments[].ticketId` | string (uuid) | ID do ticket. |
+| `comments[].body` | string | Texto. |
+| `comments[].isAgent` | boolean | `true` se veio do suporte; `false` se veio da conta. |
+| `comments[].authorName` | string | Nome de quem escreveu. Pode vir `null`. |
+| `comments[].authorEmail` | string | E-mail de quem escreveu. Pode vir `null`. |
+| `comments[].source` | string | De onde veio. `wascer` quando saiu da conta (painel ou API). |
+| `comments[].externalId` | string | ID da resposta no sistema de suporte. Pode vir `null`. |
+| `comments[].createdAt` | string (date-time) | Quando foi escrita. |
+| `comments[].attachments` | object[] | Anexos da resposta, no mesmo formato de `attachments`. |
+| `attachments` | object[] | Anexos da abertura. |
+| `attachments[].id` | string (uuid) | ID do anexo. |
+| `attachments[].externalFileId` | string | ID do arquivo no serviço de arquivos. Pode vir `null`. |
+| `attachments[].fileName` | string | Nome do arquivo. |
+| `attachments[].downloadUrl` | string | Endereço para baixar. Pode vir `null`. |
+| `attachments[].createdAt` | string (date-time) | Quando foi anexado. |
+| `providers` | object[] | Onde o ticket está no sistema de suporte. A referência atual vem primeiro. |
+| `providers[].id` | string (uuid) | ID da referência. |
+| `providers[].ticketId` | string (uuid) | ID do ticket. |
+| `providers[].provider` | string | Sistema de suporte. Valores: `zendesk`, `whmcs`, `chatwoot`. |
+| `providers[].externalId` | string | ID do ticket no sistema de suporte. |
+| `providers[].externalRef` | string | Referência legível no sistema de suporte. Pode vir `null`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | O ticket não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/tickets/$TICKET_ID" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Responder um ticket
+
+`POST /tickets/{ticketId}/comments` · Escrita (`write`) · chave de conta ou de agência
+
+Manda uma resposta da conta no ticket. A resposta segue para o suporte, e o ticket passa a `Customer-Reply`; em `Syncing` ou `SyncFailed`, a situação não muda.
+
+- Ticket `Closed` não aceita resposta. Abra outro.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `ticketId` | caminho | string | sim | ID do ticket. |
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `message` | string | sim | Texto da resposta. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID da resposta. |
+| `ticketId` | string (uuid) | ID do ticket. |
+| `body` | string | Texto. |
+| `isAgent` | boolean | Sempre `false`: a resposta é da conta. |
+| `authorName` | string | Nome do dono da conta. Pode vir `null`. |
+| `authorEmail` | string | E-mail do dono da conta. Pode vir `null`. |
+| `source` | string | Sempre `wascer`. |
+| `externalId` | string | ID no sistema de suporte. `null` nesta resposta. |
+| `createdAt` | string (date-time) | Quando foi gravada. |
+| `attachments` | object[] | Lista vazia nesta resposta. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | `message` vazio. |
+| `400` |  | O ticket não existe ou é de outra conta. |
+| `400` |  | O ticket está `Closed`. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/tickets/$TICKET_ID/comments" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{"message":"Voltou a funcionar depois das 9h. Obrigado."}'
+```
+
+### Ver o registro de atividade
+
+`GET /advisory/workspace-audit-logs` · Leitura (`read`) · chave de conta ou de agência
+
+Lista as alterações feitas na conta, da mais recente para a mais antiga, com quem fez e por qual acesso. Entram as escritas (`POST`, `PUT`, `PATCH`, `DELETE`) que deram certo feitas pela chave de conta, por membros da conta ou por uma agência. Leituras não entram.
+
+- Com chave de agência, `actorUserId` é quem criou a chave, e `details.apiKey` identifica a chave usada.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `startDate` | query | string | não | Início do período, em ISO 8601, como `2026-12-01T00:00:00Z`. |
+| `endDate` | query | string | não | Fim do período, em ISO 8601. |
+| `accessType` | query | string | não | Tipo de acesso: `owner` (o dono, inclusive pela chave de conta), `member` (membro da conta) ou `advisor` (agência). |
+| `method` | query | string | não | Método HTTP. Valores: `POST`, `PUT`, `PATCH`, `DELETE`. |
+| `limit` | query | number | não | Itens por página. Padrão 20. |
+| `page` | query | number | não | Página. Padrão 1. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `data` | object[] | Registros da página. |
+| `data[].id` | string (uuid) | ID do registro. |
+| `data[].actorUserId` | string (uuid) | ID do usuário que fez a alteração. |
+| `data[].targetUserId` | string (uuid) | ID do dono da conta. |
+| `data[].accessType` | string | Tipo de acesso. Valores: `owner`, `member`, `advisor`, `none`. |
+| `data[].action` | string | Método e caminho, como `POST /createContainer`. |
+| `data[].method` | string | Método HTTP. |
+| `data[].path` | string | Caminho chamado. |
+| `data[].details` | object | Mais contexto: o status HTTP (`httpStatus`), os e-mails envolvidos e, quando houve, a agência (`advisorContext`) e a chave (`apiKey`). Pode vir `null`. |
+| `data[].createdAt` | string (date-time) | Quando aconteceu. |
+| `pagination` | object | Paginação. |
+| `pagination.page` | integer | Página atual. |
+| `pagination.limit` | integer | Itens por página. |
+| `pagination.total` | integer | Total de registros no filtro. |
+| `pagination.totalPages` | integer | Total de páginas. |
+| `pagination.hasNextPage` | boolean | Se existe página depois desta. |
+| `pagination.hasPrevPage` | boolean | Se existe página antes desta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/advisory/workspace-audit-logs?accessType=advisor&limit=50" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+## Templates e integrações
+
+O catálogo de tags reúne templates de tag, variável e client para o GTM, publicados pela Wascer e por agências. Cada tag aponta para um repositório no GitHub. O zip do repositório sai em `GET /store/tags/{id}/download` (o `downloadPath` de cada item): essa rota é pública e não pede chave. O catálogo é de cada pessoa: as rotas dele aceitam só chave de conta (`wc_us_`), e chave de agência recebe `403`.
+
+Uma integração é uma plataforma parceira com uma conta GTM própria, um conjunto de templates WEB e SERVER e um limite de serviços por conta. Depois de ativar a integração, você cria serviços GTM: cada serviço cria, na conta GTM da integração, um container WEB por template WEB escolhido e um container SERVER, aplica os templates, publica e sobe um servidor sGTM hospedado pela Wascer.
+
+Criar e excluir um serviço são pedidos assíncronos. Acompanhar o provisionamento em tempo real é só pelo painel; pela API, consulte [Ver um serviço GTM](#ver-um-servico-gtm) até o `status` sair de `provisioning`.
+
+### Listar o catálogo de tags
+
+`GET /store/tags` · Leitura (`read`) · só chave de conta
+
+Lista as tags visíveis do catálogo: ativas, não bloqueadas e não excluídas, da Wascer e das agências juntas.
+
+- Valor inválido em `type`, `publisher`, `sortBy` ou `locale` não dá erro: o filtro é ignorado ou cai no padrão.
+- Página depois da última volta vazia e com `total: 0`.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `page` | query | number | não | Página, a partir de 1. Padrão: 1. |
+| `perPage` | query | number | não | Itens por página. Padrão: 20. Máximo: 100. |
+| `search` | query | string | não | Trecho do título, sem diferenciar maiúsculas. Até 200 caracteres. |
+| `type` | query | string | não | Tipo da tag. Valores: `server_tag`, `server_variable`, `server_client`, `web_tag`. |
+| `publisher` | query | string | não | Quem publicou. Valores: `official` (Wascer), `partner` (agência). |
+| `partnerId` | query | string | não | Só as tags desta agência. |
+| `sortBy` | query | string | não | Ordem. `recent` (mais novas primeiro, padrão) ou `likes` (mais curtidas primeiro). |
+| `locale` | query | string | não | Idioma da descrição. Padrão: `pt-BR`. Valores: `pt-BR`, `en`, `en-GB`, `de`, `hr`. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `tags` | object[] | As tags da página. |
+| `tags[].id` | string (uuid) | ID da tag. |
+| `tags[].title` | string | Título. |
+| `tags[].type` | string | Tipo: `server_tag`, `server_variable`, `server_client` ou `web_tag`. |
+| `tags[].category` | string | Categoria derivada do tipo: `tag`, `variable`, `client` ou `web_tag`. |
+| `tags[].icon` | string | Nome do ícone. Pode vir `null`. |
+| `tags[].repoFullName` | string | Repositório no GitHub, como `dono/repo`. |
+| `tags[].repoUrl` | string | Endereço do repositório no GitHub. |
+| `tags[].downloadPath` | string | Caminho do zip na API da Wascer: `/store/tags/{id}/download`. |
+| `tags[].hasDocs` | boolean | Se o repositório tem README. |
+| `tags[].description` | string | Descrição no idioma pedido; sem ela, em `pt-BR`. `null` se não houver nenhuma. |
+| `tags[].descriptionLocale` | string | Idioma da descrição que veio. `null` sem descrição. |
+| `tags[].requestedLocale` | string | Idioma pedido. |
+| `tags[].publisherType` | string | `official` (Wascer) ou `partner` (agência). |
+| `tags[].partner` | object | Agência que publicou. `null` nas tags da Wascer. |
+| `tags[].partner.id` | string | ID da agência. |
+| `tags[].partner.name` | string | Razão social da agência. Pode vir `null`. |
+| `tags[].likesCount` | number | Total de curtidas. |
+| `tags[].likedByMe` | boolean | Se a conta da chave curtiu. |
+| `tags[].createdAt` | string (date-time) | Quando foi publicada. |
+| `page` | number | Página atual. |
+| `perPage` | number | Itens por página. |
+| `total` | number | Total de tags com estes filtros. |
+| `totalPages` | number | Total de páginas. `0` quando não há tags. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/store/tags?type=server_tag&sortBy=likes&perPage=50" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Curtir uma tag
+
+`POST /store/tags/{id}/like` · Escrita (`write`) · só chave de conta
+
+Registra a curtida da conta na tag e devolve a contagem já atualizada. Curtir de novo não dá erro: devolve o estado atual.
+
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string (uuid) | sim | ID da tag (o `id` do catálogo). |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `liked` | boolean | Sempre `true`. |
+| `likesCount` | number | Total de curtidas da tag. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | `id` não é um UUID. |
+| `404` | `TAG_NOT_FOUND` | A tag não existe, está inativa, bloqueada ou excluída. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/store/tags/$TAG_ID/like" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Descurtir uma tag
+
+`DELETE /store/tags/{id}/like` · Escrita (`write`) · só chave de conta
+
+Tira a curtida da conta e devolve a contagem já atualizada. Sem curtida antes, nada muda e a resposta é a mesma.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string (uuid) | sim | ID da tag. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `liked` | boolean | Sempre `false`. |
+| `likesCount` | number | Total de curtidas da tag. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | `id` não é um UUID. |
+| `404` | `TAG_NOT_FOUND` | A tag não existe, está inativa, bloqueada ou excluída. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/store/tags/$TAG_ID/like" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Ler o README de uma tag
+
+`GET /store/tags/{id}/readme` · Leitura (`read`) · só chave de conta
+
+Traz o README do repositório da tag, lido na hora no GitHub. O conteúdo vem em markdown, em texto UTF-8, sem converter para HTML.
+
+- Use quando `hasDocs` for `true`. Tag sem README responde `404` com `README_NOT_FOUND`.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string (uuid) | sim | ID da tag. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `content` | string | Conteúdo do README, em markdown. |
+| `path` | string | Caminho do arquivo no repositório, como `README.md`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | `id` não é um UUID. |
+| `404` | `TAG_NOT_FOUND` | A tag não existe, está inativa, bloqueada ou excluída. |
+| `404` | `README_NOT_FOUND` | A tag existe, mas o repositório não tem README ou não pode ser lido. |
+| `409` | `GITHUB_REAUTH_REQUIRED` | Quem publicou a tag precisa reconectar o GitHub. |
+| `502` | `GITHUB_UNAVAILABLE` | O GitHub não respondeu. Tente de novo mais tarde. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/store/tags/$TAG_ID/readme" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Listar integrações
+
+`GET /integrations` · Leitura (`read`) · chave de conta ou de agência
+
+Lista as integrações disponíveis, em ordem de nome, e diz quais a conta já ativou.
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `integrations` | object[] | As integrações. |
+| `integrations[].id` | string (uuid) | ID da integração. |
+| `integrations[].name` | string | Nome. |
+| `integrations[].description` | string | Descrição. Pode vir `null`. |
+| `integrations[].logoUrl` | string | Endereço do logo. Pode vir `null`. |
+| `integrations[].activated` | boolean | Se a conta já ativou a integração. |
+| `integrations[].serviceLimit` | number | Quantos serviços ativos ou em provisionamento a conta pode ter nesta integração. `null` se não ativou ou se não há limite. |
+| `integrations[].syncVariables` | boolean | Se, ao editar uma variável, o valor vai também para os outros containers do serviço que têm uma variável com o mesmo nome. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/integrations" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Listar templates da integração
+
+`GET /integrations/{id}/templates` · Leitura (`read`) · chave de conta ou de agência
+
+Traz os templates ativos da integração, separados em WEB e SERVER. Os IDs WEB são os que você escolhe em [Criar serviço GTM](#criar-servico-gtm).
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string (uuid) | sim | ID da integração. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `web` | object[] | Templates WEB. |
+| `web[].id` | string (uuid) | ID do template. |
+| `web[].slug` | string | Nome curto do template. |
+| `web[].type` | string | Sempre `WEB`. |
+| `web[].trackedVariables` | object[] | Variáveis que você preenche depois de criar o serviço. |
+| `web[].trackedVariables[].name` | string | Nome da variável no GTM. |
+| `web[].trackedVariables[].displayName` | string | Nome para exibir. |
+| `web[].trackedVariables[].description` | string | Descrição. Só vem quando existe. |
+| `server` | object[] | Templates SERVER, com os mesmos campos. `type` é sempre `SERVER`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | A integração não existe, está inativa ou o `id` é inválido. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/integrations/$INTEGRATION_ID/templates" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Ativar integração
+
+`POST /integrations/{id}/activate` · Escrita (`write`) · chave de conta ou de agência
+
+Ativa a integração na conta. O limite de serviços da integração passa a valer para a conta. Sem ativar, a conta não cria serviços nela.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string (uuid) | sim | ID da integração. |
+
+**Resposta `201`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID da ativação. |
+| `integrationId` | string (uuid) | ID da integração. |
+| `integrationName` | string | Nome da integração. |
+| `serviceLimit` | number | Limite de serviços ativos ou em provisionamento. `null` sem limite. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | A integração não existe, está inativa, o `id` é inválido ou a conta já ativou. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/integrations/$INTEGRATION_ID/activate" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Listar serviços GTM
+
+`GET /checkout-gtm/services` · Leitura (`read`) · chave de conta ou de agência
+
+Lista os serviços GTM da conta, dos mais novos para os mais antigos. Sem `status`, traz só os serviços em `active`, `provisioning` e `error`.
+
+- A listagem não traz o `containerId` de cada container nem as variáveis. Para isso, use [Ver um serviço GTM](#ver-um-servico-gtm).
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `page` | query | number | não | Página, a partir de 1. Padrão: 1. |
+| `perPage` | query | number | não | Itens por página. Padrão: 10. Máximo: 100. |
+| `status` | query | string | não | Só serviços neste status. Valores: `provisioning`, `active`, `error`, `suspended`, `deleting`, `deleted`. |
+| `integrationId` | query | string (uuid) | não | Só serviços desta integração. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `data` | object[] | Os serviços da página. |
+| `data[].id` | string (uuid) | ID do serviço. |
+| `data[].integrationId` | string (uuid) | ID da integração. |
+| `data[].status` | string | `provisioning`, `active`, `error`, `suspended`, `deleting` ou `deleted`. |
+| `data[].containers` | object[] | Containers GTM do serviço. |
+| `data[].containers[].id` | string (uuid) | ID do registro do container na Wascer. |
+| `data[].containers[].containerType` | string | `WEB` ou `SERVER`. |
+| `data[].containers[].templateSlug` | string | Template aplicado. Pode vir `null`. |
+| `data[].containers[].publicContainerId` | string | ID público do container no GTM, como `GTM-XXXXXXX`. `null` enquanto não foi criado. |
+| `data[].containers[].gtmServerUrl` | string | Endereço do servidor sGTM. Só no container `SERVER` de um serviço ativo; nos outros casos, `null`. |
+| `data[].provisionedAt` | string (date-time) | Quando o serviço ficou pronto. `null` antes disso. |
+| `pagination` | object | Paginação. |
+| `pagination.total` | number | Total de serviços. |
+| `pagination.page` | number | Página atual. |
+| `pagination.perPage` | number | Itens por página. |
+| `pagination.totalPages` | number | Total de páginas. |
+| `pagination.hasNextPage` | boolean | Se existe página depois desta. |
+| `pagination.hasPreviousPage` | boolean | Se existe página antes desta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/checkout-gtm/services?status=active&perPage=50" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Criar serviço GTM
+
+`POST /checkout-gtm/services` · Escrita (`write`) · chave de conta ou de agência
+
+Pede um serviço GTM numa integração já ativada. A resposta `202` diz que o pedido foi aceito; o provisionamento leva cerca de um minuto. Consulte [Ver um serviço GTM](#ver-um-servico-gtm) até o `status` virar `active` ou `error`.
+
+- A conta precisa de um plano ativo e não suspenso.
+- O container SERVER usa o template SERVER da integração; você só escolhe os WEB.
+- Serviços em `active` e `provisioning` contam para o limite da integração.
+- Sem `webhook_url`, vale o webhook cadastrado na conta, se houver.
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `integration_id` | string (uuid) | sim | ID da integração. |
+| `template_web_ids` | string[] | sim | IDs dos templates WEB (de [Listar templates da integração](#listar-templates-da-integracao)). Pelo menos um. Cada um vira um container WEB. |
+| `external_user_id` | string | não | Seu identificador para este serviço, como o ID do lojista no seu sistema. Volta nos avisos do webhook. Até 100 caracteres. |
+| `webhook_url` | string | não | Endereço que recebe os avisos do serviço. Até 500 caracteres. |
+| `webhook_config` | object | não | Configuração do webhook. |
+| `webhook_config.headers` | object | não | Headers que a Wascer manda em cada aviso, como `{"Authorization": "Bearer ..."}`. |
+
+**Resposta `202`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `serviceId` | string (uuid) | ID do serviço criado. |
+| `externalUserId` | string | O `external_user_id` enviado, ou texto vazio. |
+| `status` | string | Sempre `provisioning`. |
+| `message` | string | Mensagem sobre o pedido. |
+| `estimatedTime` | string | Tempo estimado, como `30-60 seconds`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Faltou `integration_id` ou `template_web_ids`. |
+| `400` |  | A conta não tem plano ativo, o plano está suspenso, ou o plano da conta exige contratar um plano novo para mais containers. |
+| `400` |  | A integração não existe, está inativa ou a conta não a ativou. |
+| `400` |  | A conta já chegou ao limite de serviços da integração. |
+| `400` |  | Um dos `template_web_ids` não é template WEB desta integração. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/checkout-gtm/services" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "integration_id": "'"$INTEGRATION_ID"'",
+    "template_web_ids": ["'"$TEMPLATE_WEB_ID"'"],
+    "external_user_id": "loja-123",
+    "webhook_url": "https://sualoja.com.br/webhooks/wascer"
+  }'
+```
+
+### Ver um serviço GTM
+
+`GET /checkout-gtm/services/{id}` · Leitura (`read`) · chave de conta ou de agência
+
+Traz o serviço com os containers, as variáveis de cada um e o webhook. Use para acompanhar o provisionamento.
+
+- Os valores de `webhookConfig` vêm mascarados: só os 4 últimos caracteres aparecem.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string (uuid) | sim | ID do serviço (o `serviceId` da criação ou o `id` da listagem). |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID do serviço. |
+| `integrationId` | string (uuid) | ID da integração. |
+| `externalUserId` | string | Seu identificador do serviço. Texto vazio quando não foi enviado. |
+| `status` | string | `provisioning`, `active`, `error`, `suspended`, `deleting` ou `deleted`. |
+| `containers` | object[] | Containers GTM do serviço. |
+| `containers[].id` | string (uuid) | ID do registro do container na Wascer. |
+| `containers[].containerType` | string | `WEB` ou `SERVER`. |
+| `containers[].templateSlug` | string | Template aplicado. Pode vir `null`. |
+| `containers[].containerId` | string | ID do container no GTM. É o `containerId` de [Editar variáveis de um container GTM](#editar-variaveis-de-um-container-gtm). `null` enquanto não foi criado. |
+| `containers[].publicContainerId` | string | ID público do container no GTM, como `GTM-XXXXXXX`. Pode vir `null`. |
+| `containers[].variableData` | object[] | Variáveis que você pode preencher. `null` enquanto o template não foi aplicado. |
+| `containers[].variableData[].variableId` | string | ID da variável no GTM. |
+| `containers[].variableData[].name` | string | Nome da variável no GTM. |
+| `containers[].variableData[].displayName` | string | Nome para exibir. |
+| `containers[].variableData[].description` | string | Descrição. Só vem quando existe. |
+| `containers[].variableData[].value` | string | Valor atual. Texto vazio até ser preenchido. |
+| `containers[].gtmServerUrl` | string | Endereço do servidor sGTM. Só no container `SERVER` de um serviço ativo; nos outros casos, `null`. |
+| `webhookUrl` | string | Endereço do webhook. Pode vir `null`. |
+| `webhookConfig` | object | Configuração do webhook, com os valores mascarados. Pode vir `null`. |
+| `provisionedAt` | string (date-time) | Quando o serviço ficou pronto. `null` antes disso. |
+| `createdAt` | string (date-time) | Quando foi criado. |
+| `updatedAt` | string (date-time) | Última alteração. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | O serviço não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s "https://waster.sourei.com.br/checkout-gtm/services/$SERVICE_ID" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Excluir serviço GTM
+
+`DELETE /checkout-gtm/services/{id}` · Escrita (`write`) · chave de conta ou de agência
+
+Exclui o serviço: o `status` vira `deleting` e os containers são removidos do GTM em segundo plano. Ao terminar, o `status` vira `deleted` e o webhook recebe `services.deleted`. Não tem volta.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string (uuid) | sim | ID do serviço. |
+
+**Resposta `202`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `serviceId` | string (uuid) | ID do serviço. |
+| `status` | string | Sempre `deleting`. |
+| `message` | string | Mensagem sobre o pedido. |
+| `estimatedTime` | string | Tempo estimado, como `30-60 seconds`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | O serviço não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s -X DELETE "https://waster.sourei.com.br/checkout-gtm/services/$SERVICE_ID" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)"
+```
+
+### Configurar o webhook do serviço
+
+`PATCH /checkout-gtm/services/{id}/webhook` · Escrita (`write`) · chave de conta ou de agência
+
+Troca o endereço do webhook e o `external_user_id` do serviço. A Wascer manda um `POST` com `{"event", "data"}` nos eventos `services.created`, `services.deleted` e `services.error`, com os headers de `webhook_config.headers`.
+
+- Sem `webhook_config`, a configuração anterior continua.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `id` | caminho | string (uuid) | sim | ID do serviço. |
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `webhook_url` | string | sim | Endereço que recebe os avisos. Até 500 caracteres. |
+| `external_user_id` | string | sim | Seu identificador para este serviço. Até 100 caracteres. |
+| `webhook_config` | object | não | Configuração do webhook. |
+| `webhook_config.headers` | object | não | Headers que a Wascer manda em cada aviso. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `serviceId` | string (uuid) | ID do serviço. |
+| `webhookUrl` | string | Endereço gravado. |
+| `externalUserId` | string | Identificador gravado. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | Faltou `webhook_url` ou `external_user_id`. |
+| `400` |  | O serviço não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s -X PATCH "https://waster.sourei.com.br/checkout-gtm/services/$SERVICE_ID/webhook" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "webhook_url": "https://sualoja.com.br/webhooks/wascer",
+    "external_user_id": "loja-123",
+    "webhook_config": { "headers": { "Authorization": "Bearer seu-token" } }
+  }'
+```
+
+### Editar variáveis de um container GTM
+
+`PUT /checkout-gtm/services/containers/{containerId}/variables` · Escrita (`write`) · chave de conta ou de agência
+
+Grava valores nas variáveis de um container do serviço. A Wascer atualiza as variáveis no GTM e publica uma versão nova em segundo plano; os valores aparecem em `variableData` de [Ver um serviço GTM](#ver-um-servico-gtm).
+
+- O corpo é uma lista, não um objeto.
+- Itens com `name` são gravados em todos os containers do serviço que têm uma variável com esse nome; o `variableId` do item não decide o destino. Nome que nenhum container tem é ignorado.
+- Sem `name` e com `syncVariables` ligado na integração, o valor vai para a variável do `variableId` e para as variáveis de mesmo nome nos outros containers do serviço.
+- Sem `name` e sem `syncVariables`, tudo vai para o container do caminho.
+
+**Parâmetros**
+
+| Nome | Onde | Tipo | Obrigatório | Descrição |
+|---|---|---|---|---|
+| `containerId` | caminho | string | sim | ID do container no GTM (o `containers[].containerId` de Ver um serviço GTM). |
+
+**Corpo** (JSON)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `[]` | object[] | sim | As variáveis. Pelo menos uma. |
+| `[].variableId` | string | sim | ID da variável no GTM (o `variableId` de `variableData`). |
+| `[].value` | string | sim | Valor novo. |
+| `[].name` | string | não | Nome da variável. Com ele, o destino é escolhido pelo nome. |
+
+**Resposta `200`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `status` | string | Sempre `processing`: o pedido foi aceito e ainda está sendo aplicado. |
+| `message` | string | Mensagem sobre o pedido. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` |  | O corpo não é uma lista, está vazio ou um item não tem `variableId` e `value`. |
+| `400` |  | O container não existe ou é de outra conta. |
+
+**Exemplo**
+
+```bash
+curl -s -X PUT "https://waster.sourei.com.br/checkout-gtm/services/containers/$GTM_CONTAINER_ID/variables" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -H "Content-Type: application/json" \
+  -d '[{"variableId":"12","value":"G-ABC123XYZ"}]'
 ```
