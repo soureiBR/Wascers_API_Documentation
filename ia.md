@@ -1,6 +1,6 @@
 # Usar com IA
 
-Com uma chave de API, um agente de IA como o Claude opera a sua conta Wascer por você. Ele cria containers, liga domínios, configura o WasLoader e os boosters, lê os logs, mexe no Wascer DB e, na agência, cuida da equipe e da carteira de clientes. É o que você faz no painel, feito pela API.
+Com uma chave de API, um agente de IA como o Claude opera a sua conta Wascer por você. Ele cria containers, liga domínios, configura o WasLoader e os boosters, lê os logs, mexe no Wascer DB, cuida das pessoas com acesso à conta, abre tickets de suporte e, na agência, cuida da equipe, da carteira de clientes e da loja de tags. É o que você faz no painel, feito pela API.
 
 ## Como funciona
 
@@ -91,4 +91,4 @@ Para o agente ler e gravar no Wascer DB do seu sGTM no dia a dia, use a [Databas
 
 ## O que ainda é só pelo painel
 
-Pessoas com acesso à conta, suporte, templates e integrações ainda não têm rota por chave. O que já tem rota está em [Recursos](https://wascer.com/docs/recursos).
+Anexar arquivo a um ticket, dar o papel `admin` a uma pessoa e acompanhar em tempo real o provisionamento de um serviço GTM ainda não têm rota por chave, assim como cobrança e planos. O que já tem rota está em [Recursos](https://wascer.com/docs/recursos).

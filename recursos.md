@@ -119,28 +119,29 @@ Só com a chave da conta (`wc_us_`).
 | Criar conta de cliente | [Disponível](https://wascer.com/docs/referencia#criar-conta-de-cliente) |
 | Vincular uma conta existente | [Disponível](https://wascer.com/docs/referencia#vincular-conta-existente) |
 | Operar a conta de um cliente: containers, domínios, WasLoader, boosters, logs e banco | [Disponível](https://wascer.com/docs/referencia#como-chamar), com o header `x-workspace` |
-| Loja de tags: conectar o GitHub, publicar, editar e excluir tags | Em breve |
+| Loja de tags: conectar o GitHub, publicar, editar e excluir tags | [Disponível](https://wascer.com/docs/referencia#conectar-o-github) |
 
 ## Conta e pessoas
 
 | No painel | Pela API |
 |---|---|
-| Configurações da conta | Em breve |
-| Pessoas com acesso à conta: convidar, trocar o papel e remover | Em breve |
+| Dados da conta e alertas de uso: e-mails e telefones de alerta | [Disponível](https://wascer.com/docs/referencia#ver-os-dados-da-conta) |
+| Pessoas com acesso à conta: convidar, trocar o papel e remover | [Disponível](https://wascer.com/docs/referencia#listar-pessoas-com-acesso). Pela API, só o papel `member`; `admin` é pelo painel |
 
 ## Suporte
 
 | No painel | Pela API |
 |---|---|
-| Abrir, ver e responder tickets, com anexos | Em breve |
-| Registro de atividade da conta | Em breve |
+| Abrir, ver e responder tickets | [Disponível](https://wascer.com/docs/referencia#listar-tickets) |
+| Anexar arquivo ao ticket | Em breve |
+| Registro de atividade da conta | [Disponível](https://wascer.com/docs/referencia#ver-o-registro-de-atividade) |
 
 ## Templates e integrações
 
 | No painel | Pela API |
 |---|---|
-| Catálogo de tags | Em breve |
-| Integrações e serviços GTM | Em breve |
+| Catálogo de tags: listar, curtir e ler o README | [Disponível](https://wascer.com/docs/referencia#listar-o-catalogo-de-tags), só com a chave da conta (`wc_us_`) |
+| Integrações e serviços GTM | [Disponível](https://wascer.com/docs/referencia#listar-integracoes) |
 
 ## Próximos passos
 
