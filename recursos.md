@@ -4,7 +4,6 @@ O que dá para fazer pela API, área por área, com uma chave só (`wc_us_` da c
 
 - **Disponível**: tem rota por chave. O link leva à rota na [Referência](https://wascer.com/docs/referencia).
 - **Database API**: pela [Database API](https://wascer.com/docs/guia), com a chave do container (`wc_ctn_`).
-- **Em breve**: por enquanto, só pelo painel.
 
 ## Containers
 
@@ -133,7 +132,7 @@ Só com a chave da conta (`wc_us_`).
 | No painel | Pela API |
 |---|---|
 | Abrir, ver e responder tickets | [Disponível](https://wascer.com/docs/referencia#listar-tickets) |
-| Anexar arquivo ao ticket | Em breve |
+| Anexar imagem ao ticket | [Disponível](https://wascer.com/docs/referencia#anexar-uma-imagem). Só PNG, JPEG ou WEBP, até 2 MB; outros arquivos, pelo painel |
 | Registro de atividade da conta | [Disponível](https://wascer.com/docs/referencia#ver-o-registro-de-atividade) |
 
 ## Templates e integrações

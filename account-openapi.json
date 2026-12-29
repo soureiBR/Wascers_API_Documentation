@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Wascer Account API",
-    "version": "2026-12-26",
+    "version": "2026-12-29",
     "description": "API da conta Wascer: containers, domínios, WasLoader, boosters, preview, cache, logs, métricas, Wascer DB, n8n, Evolution, agência e loja de tags, conta e pessoas, suporte, catálogo de tags, integrações e serviços GTM. Uma chave (`wc_us_` de conta ou `wc_ag_` de agência) no header `Authorization: Bearer`. Guia: https://wascer.com/docs/api-keys · Referência: https://wascer.com/docs/referencia"
   },
   "servers": [
@@ -9575,7 +9575,7 @@
             }
           },
           "400": {
-            "description": "`subject` ou `message` vazio. O ticket foi gravado, mas não chegou ao suporte. Ele fica em `SyncFailed`."
+            "description": "`subject` ou `message` vazio. O ticket foi gravado, mas não chegou ao suporte. Ele fica em `SyncFailed`. Anexo recusado: `INVALID_ATTACHMENT_IDS`, `TOO_MANY_ATTACHMENTS`, `ATTACHMENT_NOT_FOUND` (id de outra conta, com mais de 24 horas ou já usado) ou `ATTACHMENT_LINK_NOT_ALLOWED` (`attachments` com link)."
           },
           "401": {
             "$ref": "#/components/responses/semChave"
@@ -9601,6 +9601,15 @@
                   "message": {
                     "type": "string",
                     "description": "Texto do pedido."
+                  },
+                  "attachmentIds": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Até 3 ids de Anexar uma imagem, da mesma conta, de menos de 24 horas e ainda não usados."
                   }
                 },
                 "required": [
@@ -9609,6 +9618,95 @@
                 ]
               }
             }
+          }
+        }
+      }
+    },
+    "/tickets/attachments": {
+      "post": {
+        "operationId": "TicketsController_uploadAttachment",
+        "tags": [
+          "Suporte"
+        ],
+        "summary": "Anexar uma imagem",
+        "description": "Sobe uma imagem para anexar a um ticket. Mande como `multipart/form-data`, no campo `file`, uma imagem por chamada. A resposta traz o `id` do anexo: use em `attachmentIds` ao abrir ou responder um ticket.\n\n- PNG, JPEG ou WEBP, até 2 MB e 4096 × 4096 pixels. Até 3 por mensagem.\n- A API confere o conteúdo, não só a extensão: o tipo do arquivo, a extensão do nome e os bytes têm de dizer a mesma coisa.\n- A imagem é gravada de novo, sem metadados (EXIF, localização). O nome do arquivo aparece no ticket limpo, com até 100 caracteres.\n- O `id` vale por 24 horas, só para a mesma conta e para uma mensagem. Com chave de agência, mande o mesmo `x-workspace` aqui e no ticket.",
+        "x-wascer-api-key": {
+          "kinds": [
+            "user",
+            "agency"
+          ],
+          "minScope": "write",
+          "context": "customer-workspace"
+        },
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/requestId"
+          },
+          {
+            "$ref": "#/components/parameters/workspace"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "A imagem."
+                  }
+                },
+                "required": [
+                  "file"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Imagem guardada.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "description": "ID do anexo. Vai em `attachmentIds`."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`FILE_REQUIRED`: sem imagem no campo `file`, ou mais de uma."
+          },
+          "401": {
+            "$ref": "#/components/responses/semChave"
+          },
+          "403": {
+            "$ref": "#/components/responses/semPermissao"
+          },
+          "413": {
+            "description": "`FILE_TOO_LARGE`: mais de 2 MB, mais de 4096 × 4096 pixels, ou mais de 4 MB depois de regravada."
+          },
+          "415": {
+            "description": "`FILE_TYPE_NOT_ALLOWED`: não é PNG, JPEG ou WEBP, ou o conteúdo não bate com o tipo e a extensão."
+          },
+          "422": {
+            "description": "`FILE_UNSAFE`: a imagem não abre (arquivo truncado ou corrompido)."
+          },
+          "429": {
+            "$ref": "#/components/responses/limite"
+          },
+          "502": {
+            "description": "`STORAGE_UNAVAILABLE`: o serviço de arquivos não respondeu. Nada foi gravado; tente de novo."
           }
         }
       }
@@ -9970,7 +10068,7 @@
             }
           },
           "400": {
-            "description": "`message` vazio. O ticket não existe ou é de outra conta. O ticket está `Closed`."
+            "description": "`message` vazio. O ticket não existe ou é de outra conta. O ticket está `Closed`. Anexo recusado: `INVALID_ATTACHMENT_IDS`, `TOO_MANY_ATTACHMENTS`, `ATTACHMENT_NOT_FOUND` (id de outra conta, com mais de 24 horas ou já usado) ou `ATTACHMENT_LINK_NOT_ALLOWED` (`attachments` com link)."
           },
           "401": {
             "$ref": "#/components/responses/semChave"
@@ -9992,6 +10090,15 @@
                   "message": {
                     "type": "string",
                     "description": "Texto da resposta."
+                  },
+                  "attachmentIds": {
+                    "type": "array",
+                    "maxItems": 3,
+                    "items": {
+                      "type": "string",
+                      "format": "uuid"
+                    },
+                    "description": "Até 3 ids de Anexar uma imagem, da mesma conta, de menos de 24 horas e ainda não usados."
                   }
                 },
                 "required": [
