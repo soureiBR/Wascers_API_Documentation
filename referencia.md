@@ -132,6 +132,7 @@ export CONTAINER_ID="..."             # containerId que vem em GET /list
 | Conta e pessoas | [Reenviar convite de pessoa](#reenviar-convite-de-pessoa) | `POST /user/invites/{id}/resend` | conta ou agência | `write` |
 | Conta e pessoas | [Cancelar convite de pessoa](#cancelar-convite-de-pessoa) | `DELETE /user/invites/{id}` | conta ou agência | `write` |
 | Suporte | [Listar tickets](#listar-tickets) | `GET /tickets` | conta ou agência | `read` |
+| Suporte | [Anexar uma imagem](#anexar-uma-imagem) | `POST /tickets/attachments` | conta ou agência | `write` |
 | Suporte | [Abrir um ticket](#abrir-um-ticket) | `POST /tickets` | conta ou agência | `write` |
 | Suporte | [Ver um ticket](#ver-um-ticket) | `GET /tickets/{ticketId}` | conta ou agência | `read` |
 | Suporte | [Responder um ticket](#responder-um-ticket) | `POST /tickets/{ticketId}/comments` | conta ou agência | `write` |
@@ -4039,7 +4040,7 @@ curl -s -X DELETE "https://waster.sourei.com.br/user/invites/$INVITE_ID" \
 
 Tickets de suporte da conta e o registro de atividade dela. Com chave de agência, mande `x-workspace`: o ticket e as respostas saem no nome e no e-mail do dono da conta do cliente.
 
-Anexar arquivo a um ticket ainda é só pelo painel.
+Para anexar, suba cada imagem em [Anexar uma imagem](#anexar-uma-imagem) e mande os ids em `attachmentIds` ao abrir ou responder o ticket. Pela API, só imagem: PNG, JPEG ou WEBP.
 
 ### Listar tickets
 
@@ -4084,6 +4085,48 @@ curl -s "https://waster.sourei.com.br/tickets?status=Answered" \
   -H "x-request-id: $(uuidgen)"
 ```
 
+### Anexar uma imagem
+
+`POST /tickets/attachments` · Escrita (`write`) · chave de conta ou de agência
+
+Sobe uma imagem para anexar a um ticket. Mande como `multipart/form-data`, no campo `file`, uma imagem por chamada. A resposta traz o `id` do anexo: use em `attachmentIds` ao [abrir](#abrir-um-ticket) ou [responder](#responder-um-ticket) um ticket.
+
+- PNG, JPEG ou WEBP, até 2 MB e 4096 × 4096 pixels. Até 3 por mensagem.
+- A API confere o conteúdo, não só a extensão: o tipo do arquivo, a extensão do nome e os bytes têm de dizer a mesma coisa.
+- A imagem é gravada de novo, sem metadados (EXIF, localização). O nome do arquivo aparece no ticket limpo, com até 100 caracteres.
+- O `id` vale por 24 horas, só para a mesma conta e para uma mensagem. Com chave de agência, mande o mesmo `x-workspace` aqui e no ticket.
+
+**Corpo** (`multipart/form-data`)
+
+| Campo | Tipo | Obrigatório | Descrição |
+|---|---|---|---|
+| `file` | arquivo | sim | A imagem. |
+
+**Resposta `201`**
+
+| Campo | Tipo | Descrição |
+|---|---|---|
+| `id` | string (uuid) | ID do anexo. Vai em `attachmentIds`. |
+
+**Erros**
+
+| Status | Código | Quando |
+|---|---|---|
+| `400` | `FILE_REQUIRED` | Sem imagem no campo `file`, ou mais de uma. |
+| `413` | `FILE_TOO_LARGE` | Mais de 2 MB, mais de 4096 × 4096 pixels, ou mais de 4 MB depois de regravada. |
+| `415` | `FILE_TYPE_NOT_ALLOWED` | Não é PNG, JPEG ou WEBP, ou o conteúdo não bate com o tipo e a extensão. |
+| `422` | `FILE_UNSAFE` | A imagem não abre (arquivo truncado ou corrompido). |
+| `502` | `STORAGE_UNAVAILABLE` | O serviço de arquivos não respondeu. Nada foi gravado; tente de novo. |
+
+**Exemplo**
+
+```bash
+curl -s -X POST "https://waster.sourei.com.br/tickets/attachments" \
+  -H "Authorization: Bearer $WASCER_API_KEY" \
+  -H "x-request-id: $(uuidgen)" \
+  -F "file=@print.png"
+```
+
 ### Abrir um ticket
 
 `POST /tickets` · Escrita (`write`) · chave de conta ou de agência
@@ -4098,6 +4141,7 @@ Abre um ticket de suporte. O envio ao suporte é assíncrono: a resposta traz o 
 |---|---|---|---|
 | `subject` | string | sim | Assunto. |
 | `message` | string | sim | Texto do pedido. |
+| `attachmentIds` | string[] | não | Até 3 ids de [Anexar uma imagem](#anexar-uma-imagem), da mesma conta, de menos de 24 horas e ainda não usados. |
 
 **Resposta `200`**
 
@@ -4120,6 +4164,10 @@ Abre um ticket de suporte. O envio ao suporte é assíncrono: a resposta traz o 
 |---|---|---|
 | `400` |  | `subject` ou `message` vazio. |
 | `400` |  | O ticket foi gravado, mas não chegou ao suporte. Ele fica em `SyncFailed`. |
+| `400` | `INVALID_ATTACHMENT_IDS` | `attachmentIds` não é uma lista de ids. |
+| `400` | `TOO_MANY_ATTACHMENTS` | Mais de 3 imagens. |
+| `400` | `ATTACHMENT_NOT_FOUND` | Um id não existe, é de outra conta, tem mais de 24 horas ou já está em outra mensagem. Nada é gravado. |
+| `400` | `ATTACHMENT_LINK_NOT_ALLOWED` | O corpo trouxe `attachments` com link. Pela API, anexe só com `attachmentIds`. |
 
 **Exemplo**
 
@@ -4128,7 +4176,7 @@ curl -s -X POST "https://waster.sourei.com.br/tickets" \
   -H "Authorization: Bearer $WASCER_API_KEY" \
   -H "x-request-id: $(uuidgen)" \
   -H "Content-Type: application/json" \
-  -d '{"subject":"Container sem receber eventos","message":"Desde ontem às 18h o container loja-01 não recebe eventos."}'
+  -d '{"subject":"Container sem receber eventos","message":"Desde ontem às 18h o container loja-01 não recebe eventos.","attachmentIds":["'"$ATTACHMENT_ID"'"]}'
 ```
 
 ### Ver um ticket
@@ -4216,6 +4264,7 @@ Manda uma resposta da conta no ticket. A resposta segue para o suporte, e o tick
 | Campo | Tipo | Obrigatório | Descrição |
 |---|---|---|---|
 | `message` | string | sim | Texto da resposta. |
+| `attachmentIds` | string[] | não | Até 3 ids de [Anexar uma imagem](#anexar-uma-imagem), da mesma conta, de menos de 24 horas e ainda não usados. |
 
 **Resposta `200`**
 
@@ -4230,7 +4279,7 @@ Manda uma resposta da conta no ticket. A resposta segue para o suporte, e o tick
 | `source` | string | Sempre `wascer`. |
 | `externalId` | string | ID no sistema de suporte. `null` nesta resposta. |
 | `createdAt` | string (date-time) | Quando foi gravada. |
-| `attachments` | object[] | Lista vazia nesta resposta. |
+| `attachments` | object[] | Lista vazia nesta resposta. As imagens de `attachmentIds` aparecem em [Ver um ticket](#ver-um-ticket). |
 
 **Erros**
 
@@ -4239,6 +4288,10 @@ Manda uma resposta da conta no ticket. A resposta segue para o suporte, e o tick
 | `400` |  | `message` vazio. |
 | `400` |  | O ticket não existe ou é de outra conta. |
 | `400` |  | O ticket está `Closed`. |
+| `400` | `INVALID_ATTACHMENT_IDS` | `attachmentIds` não é uma lista de ids. |
+| `400` | `TOO_MANY_ATTACHMENTS` | Mais de 3 imagens. |
+| `400` | `ATTACHMENT_NOT_FOUND` | Um id não existe, é de outra conta, tem mais de 24 horas ou já está em outra mensagem. Nada é gravado. |
+| `400` | `ATTACHMENT_LINK_NOT_ALLOWED` | O corpo trouxe `attachments` com link. Pela API, anexe só com `attachmentIds`. |
 
 **Exemplo**
 
